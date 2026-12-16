@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import TeacherCard from '../components/TeacherCard';
 import BookingModal from '../components/BookingModal';
 import { fetchTeachers, fetchFavorites, toggleFavorite } from '../services/store';
@@ -74,6 +74,14 @@ export default function TeachersPage({ onOpenAuth }) {
   }
 
   async function handleToggleFavorite(teacherId) {
+    if (!user) {
+      onOpenAuth({
+        mode: 'login',
+        title: 'Sign In to Save Favorites',
+        subtitle: 'Please sign in with your email address or continue with Google (Gmail) to save teachers to your favorites.'
+      });
+      return;
+    }
     const updated = await toggleFavorite(teacherId, user?.id);
     setFavorites(updated);
     showToast(
@@ -85,8 +93,12 @@ export default function TeachersPage({ onOpenAuth }) {
 
   function handleBook(teacher) {
     if (!user) {
-      onOpenAuth();
-      showToast('Please sign in to book a lesson');
+      onOpenAuth({
+        mode: 'login',
+        title: 'Sign In to Book a Lesson',
+        subtitle: `Please sign in with your email address or continue with Google (Gmail) to book a lesson with ${teacher.name}.`,
+        onSuccess: () => setSelectedTeacherForBooking(teacher)
+      });
       return;
     }
     setSelectedTeacherForBooking(teacher);
@@ -243,18 +255,28 @@ export default function TeachersPage({ onOpenAuth }) {
       {loading ? (
         <div className="py-20 text-center text-slate-400">Loading teachers...</div>
       ) : teachers.length === 0 ? (
-        <div className="py-20 text-center bg-white rounded-3xl border border-slate-200 p-8">
-          <div className="text-4xl mb-3">🔍</div>
-          <h3 className="text-lg font-bold text-slate-900 mb-1">No teachers found</h3>
-          <p className="text-slate-500 text-sm mb-4">
-            Try adjusting your search criteria or reset filters to see all available tutors.
+        <div className="py-16 text-center bg-white rounded-3xl border border-slate-200/90 p-8 max-w-lg mx-auto shadow-xs">
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 text-brand-600 border border-blue-200 flex items-center justify-center mx-auto mb-4">
+            <Search className="w-7 h-7 text-brand-600" />
+          </div>
+          <h3 className="text-xl font-bold text-slate-900 mb-2">No Teachers Found</h3>
+          <p className="text-slate-600 text-sm mb-6 leading-relaxed">
+            There are currently no teachers listed matching your criteria. Be the first to join MeroTutor as a teacher or coach!
           </p>
-          <button
-            onClick={resetFilters}
-            className="px-5 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs"
-          >
-            Reset Filters
-          </button>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              onClick={resetFilters}
+              className="px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs"
+            >
+              Reset Filters
+            </button>
+            <Link
+              to="/become-a-teacher"
+              className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm"
+            >
+              Become a Teacher
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

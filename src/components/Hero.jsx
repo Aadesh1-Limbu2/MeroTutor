@@ -1,8 +1,26 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Search, UserPlus, Sparkles, Star, BookOpen, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Search, UserPlus, Sparkles, Star, BookOpen, ShieldCheck, GraduationCap } from 'lucide-react';
 
-export default function Hero() {
+export default function Hero({ onOpenAuth }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  function handleBecomeTeacherClick(e) {
+    if (!user) {
+      e.preventDefault();
+      if (onOpenAuth) {
+        onOpenAuth({
+          mode: 'register',
+          defaultRole: 'teacher',
+          title: 'Sign In to Become a Teacher',
+          subtitle: 'Please sign in with your email address or continue with Google (Gmail) to submit your teacher credentials and start teaching.',
+          onSuccess: () => navigate('/become-a-teacher')
+        });
+      }
+    }
+  }
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-blue-50/70 via-sky-50/40 to-slate-50 pt-12 pb-16 lg:pt-16 lg:pb-24">
       {/* Decorative background blurs */}
@@ -43,6 +61,7 @@ export default function Hero() {
 
               <Link
                 to="/become-a-teacher"
+                onClick={handleBecomeTeacherClick}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-brand-300 text-slate-800 hover:text-brand-700 font-bold text-base shadow-sm hover:shadow transition-all"
               >
                 <UserPlus className="w-5 h-5 text-brand-600" />
@@ -74,7 +93,7 @@ export default function Hero() {
 
           </div>
 
-          {/* Right Column: Realistic image of two young students smiling and welcoming */}
+          {/* Right Column: Educational Graphics & Platform Showcase (No human photos) */}
           <div className="lg:col-span-5 relative flex justify-center">
             <div className="relative w-full max-w-md">
               
@@ -82,35 +101,102 @@ export default function Hero() {
               <div className="absolute -top-6 -right-6 w-72 h-72 rounded-full bg-blue-100/70 -z-10" />
               <div className="absolute -bottom-6 -left-6 w-56 h-56 rounded-full bg-amber-100/60 -z-10" />
 
-              {/* Main Student Photography */}
-              <div className="relative rounded-3xl overflow-hidden shadow-float border-4 border-white bg-white">
-                <img
-                  src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80"
-                  alt="Two smiling young students holding books welcoming visitors to MeroTutor"
-                  className="w-full h-[440px] object-cover hover:scale-105 transition-transform duration-500"
-                  loading="eager"
-                />
+              {/* Main Educational Graphics Card */}
+              <div className="relative rounded-3xl p-7 shadow-float border-2 border-slate-200/90 bg-gradient-to-br from-white via-blue-50/40 to-indigo-50/30 overflow-hidden">
+                
+                {/* Header Icon & Brand Pill */}
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white flex items-center justify-center shadow-md">
+                    <GraduationCap className="w-8 h-8" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Live Learning Platform
+                  </span>
+                </div>
+
+                <h3 className="text-xl font-extrabold text-slate-900 tracking-tight mb-2">
+                  Nepal's Premier Learning Network
+                </h3>
+                <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-6">
+                  Personalized 1-on-1 academic tutoring, IT & coding mentorship, and athletic coaching.
+                </p>
+
+                {/* Popular Subjects Showcase Cards */}
+                <div className="space-y-2.5 mb-6">
+                  <div className="p-3 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-between shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center font-bold text-sm">
+                        📐
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">Mathematics & SEE Calculus</div>
+                        <div className="text-[11px] text-slate-500">Algebra, Geometry, +2 Math</div>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-brand-600">Online & Home</span>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-between shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-sm">
+                        💻
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">Coding & Web Development</div>
+                        <div className="text-[11px] text-slate-500">Python, React, Algorithms</div>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-purple-600">Live 1-on-1</span>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-between shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-sm">
+                        🔬
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900">Science & Entrance Prep</div>
+                        <div className="text-[11px] text-slate-500">Physics, IOE / CEE Preparation</div>
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-amber-600">Verified</span>
+                  </div>
+                </div>
+
+                {/* Bottom Trust Line */}
+                <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-slate-600">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Verified Teachers</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-amber-500">
+                    <Star className="w-4 h-4 fill-amber-400" />
+                    <span className="font-bold text-slate-800">4.9/5 Rating</span>
+                  </div>
+                </div>
+
               </div>
 
               {/* Floating Top Badge */}
-              <div className="absolute top-6 -left-6 bg-white rounded-2xl p-3 shadow-float border border-slate-100 flex items-center gap-3 animate-float-slow">
-                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center font-bold text-lg shadow-sm">
+              <div className="absolute -top-4 -left-4 bg-white rounded-2xl p-3 shadow-float border border-slate-100 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center font-bold text-base shadow-sm">
                   <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900">Top Rated Mentors</div>
-                  <div className="text-[11px] text-slate-500">100% Background Checked</div>
+                  <div className="text-xs font-bold text-slate-900">Verified Educators</div>
+                  <div className="text-[10px] text-slate-500">Background Checked</div>
                 </div>
               </div>
 
               {/* Floating Bottom Badge */}
-              <div className="absolute bottom-6 -right-6 bg-white rounded-2xl p-3 shadow-float border border-slate-100 flex items-center gap-3 animate-float-delay">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center font-bold text-lg shadow-sm">
+              <div className="absolute -bottom-4 -right-4 bg-white rounded-2xl p-3 shadow-float border border-slate-100 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center font-bold text-base shadow-sm">
                   <BookOpen className="w-5 h-5 text-brand-600" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-900">Active Learners</div>
-                  <div className="text-[11px] text-slate-500">Online & Home Lessons</div>
+                  <div className="text-xs font-bold text-slate-900">Interactive Lessons</div>
+                  <div className="text-[10px] text-slate-500">Flexible Scheduling</div>
                 </div>
               </div>
 

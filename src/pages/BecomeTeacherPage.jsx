@@ -31,8 +31,71 @@ export default function BecomeTeacherPage({ onOpenAuth }) {
   const [hourlyRate, setHourlyRate] = useState('800');
   const [teachingMode, setTeachingMode] = useState('both');
   const [bio, setBio] = useState('');
-  const [avatar, setAvatar] = useState('https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=400&q=80');
   const [submitting, setSubmitting] = useState(false);
+
+  // Sync user info when authenticated
+  React.useEffect(() => {
+    if (user) {
+      if (!name && user.fullName) setName(user.fullName);
+      if (!email && user.email) setEmail(user.email);
+      if (!phone && user.phone) setPhone(user.phone);
+    }
+  }, [user]);
+
+  // If visitor is not logged in, require signing in first
+  if (!user) {
+    return (
+      <div className="py-16 max-w-2xl mx-auto px-4 sm:px-6">
+        <div className="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/90 shadow-card text-center relative overflow-hidden">
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 text-brand-600 border border-blue-200 flex items-center justify-center mx-auto mb-4 shadow-sm">
+            <GraduationCap className="w-8 h-8" />
+          </div>
+
+          <span className="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 text-brand-700 border border-blue-200 mb-3">
+            Teacher Application Gate
+          </span>
+
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-3">
+            Sign In Required to Become a Teacher
+          </h2>
+
+          <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-lg mx-auto mb-8">
+            To start your teacher application, verify your subjects, and manage student bookings, please sign in with your email address or continue with Google (Gmail).
+          </p>
+
+          <div className="max-w-md mx-auto space-y-3">
+            <button
+              onClick={() => onOpenAuth({
+                mode: 'register',
+                defaultRole: 'teacher',
+                title: 'Sign In to Become a Teacher',
+                subtitle: 'Continue with Google (Gmail) or sign in with your email address to submit your teacher credentials.'
+              })}
+              className="w-full py-3.5 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md hover:shadow-hover hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+            >
+              <span>Sign In with Email or Google</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-10 pt-8 border-t border-slate-100 text-left text-xs font-semibold text-slate-600">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+              <span>Free to apply</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+              <span>Set your own rates</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+              <span>Teach online & in-person</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -49,6 +112,7 @@ export default function BecomeTeacherPage({ onOpenAuth }) {
         .filter(Boolean);
 
       await submitTeacherApplication({
+        user_id: user?.id,
         name,
         email,
         phone,
@@ -60,8 +124,7 @@ export default function BecomeTeacherPage({ onOpenAuth }) {
         experience_years: Number(experience),
         hourly_rate: Number(hourlyRate),
         teaching_mode: teachingMode,
-        bio,
-        avatar
+        bio
       });
 
       showToast('Application submitted successfully! Our academic team will review it within 24 hours. 🎉');
@@ -306,19 +369,6 @@ export default function BecomeTeacherPage({ onOpenAuth }) {
               onChange={e => setBio(e.target.value)}
               placeholder="Describe your teaching approach, past student results, passion for the subject, and what makes your lessons engaging..."
               className="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              Profile Picture URL
-            </label>
-            <input
-              type="url"
-              value={avatar}
-              onChange={e => setAvatar(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
-              className="w-full p-3 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
             />
           </div>
 

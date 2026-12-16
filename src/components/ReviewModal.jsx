@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { submitReview } from '../services/store';
+import UserAvatar from './UserAvatar';
 import { X, Star, ArrowRight } from 'lucide-react';
 
 export default function ReviewModal({ isOpen, onClose, teacher, onSuccess }) {
@@ -17,6 +18,10 @@ export default function ReviewModal({ isOpen, onClose, teacher, onSuccess }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!user) {
+      showToast('Please sign in first before leaving a review.');
+      return;
+    }
     if (!comment.trim()) {
       showToast('Please provide a comment for your review');
       return;
@@ -54,11 +59,7 @@ export default function ReviewModal({ isOpen, onClose, teacher, onSuccess }) {
         </button>
 
         <div className="text-center mb-6">
-          <img
-            src={teacher.avatar}
-            alt={teacher.name}
-            className="w-16 h-16 rounded-2xl object-cover mx-auto mb-3 ring-2 ring-brand-200"
-          />
+          <UserAvatar name={teacher.name} size="xl" isTeacher={true} className="mx-auto mb-3 ring-2 ring-brand-200" />
           <h2 className="text-xl font-extrabold text-slate-900">
             Review {teacher.name}
           </h2>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNotifications } from '../context/NotificationContext';
+import { submitContactMessage } from '../services/store';
 import { MapPin, Mail, Phone, Clock, Send } from 'lucide-react';
 
 export default function ContactPage() {
@@ -11,17 +12,21 @@ export default function ContactPage() {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setSubmitting(true);
-    setTimeout(() => {
+    try {
+      await submitContactMessage({ name, email, subject, message });
       showToast('Thank you! Your message has been received. Our team will contact you shortly.');
       setName('');
       setEmail('');
       setSubject('');
       setMessage('');
+    } catch (err) {
+      showToast('Failed to send message: ' + err.message);
+    } finally {
       setSubmitting(false);
-    }, 600);
+    }
   }
 
   return (

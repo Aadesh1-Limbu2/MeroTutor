@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { fetchTeacherById, fetchReviews, fetchFavorites, toggleFavorite } from '../services/store';
 import BookingModal from '../components/BookingModal';
 import ReviewModal from '../components/ReviewModal';
+import UserAvatar from '../components/UserAvatar';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { 
@@ -56,6 +57,14 @@ export default function TeacherDetailPage({ onOpenAuth }) {
   }
 
   async function handleToggleFavorite() {
+    if (!user) {
+      onOpenAuth({
+        mode: 'login',
+        title: 'Sign In to Save Favorites',
+        subtitle: 'Please sign in with your email address or continue with Google (Gmail) to save teachers to your favorites.'
+      });
+      return;
+    }
     const updated = await toggleFavorite(id, user?.id);
     setIsFavorite(updated.includes(id));
     showToast(
@@ -67,8 +76,12 @@ export default function TeacherDetailPage({ onOpenAuth }) {
 
   function handleOpenBooking() {
     if (!user) {
-      onOpenAuth();
-      showToast('Please sign in to book a lesson');
+      onOpenAuth({
+        mode: 'login',
+        title: 'Sign In to Book a Lesson',
+        subtitle: `Please sign in with your email address or continue with Google (Gmail) to book a lesson with ${teacher?.name || 'this tutor'}.`,
+        onSuccess: () => setBookingModalOpen(true)
+      });
       return;
     }
     setBookingModalOpen(true);
@@ -76,8 +89,12 @@ export default function TeacherDetailPage({ onOpenAuth }) {
 
   function handleOpenReview() {
     if (!user) {
-      onOpenAuth();
-      showToast('Please sign in to write a review');
+      onOpenAuth({
+        mode: 'login',
+        title: 'Sign In to Write a Review',
+        subtitle: `Please sign in with your email address or continue with Google (Gmail) to leave a review for ${teacher?.name || 'this tutor'}.`,
+        onSuccess: () => setReviewModalOpen(true)
+      });
       return;
     }
     setReviewModalOpen(true);
@@ -131,11 +148,7 @@ export default function TeacherDetailPage({ onOpenAuth }) {
           {/* Profile Card Header */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row gap-6 items-start sm:items-center">
             <div className="relative">
-              <img
-                src={teacher.avatar}
-                alt={teacher.name}
-                className="w-28 h-28 rounded-3xl object-cover ring-4 ring-brand-100 shadow-md"
-              />
+              <UserAvatar name={teacher.name} size="2xl" isTeacher={true} />
               <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white" />
             </div>
 
@@ -320,11 +333,7 @@ export default function TeacherDetailPage({ onOpenAuth }) {
                   <div key={rev.id} className="pt-4 first:pt-0">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={rev.student_avatar}
-                          alt={rev.student_name}
-                          className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200"
-                        />
+                        <UserAvatar name={rev.student_name} size="sm" />
                         <div>
                           <div className="text-xs font-bold text-slate-900">{rev.student_name}</div>
                           <div className="text-[10px] text-slate-400">

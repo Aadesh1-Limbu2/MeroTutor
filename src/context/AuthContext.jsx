@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase, isSupabaseConfigured } from '../services/supabase';
+import { apiRequest, getAuthToken, setAuthToken } from '../services/api';
 
 const AuthContext = createContext(null);
+const USER_STORAGE_KEY = 'merotutor_auth_user_v2';
 
 export const DEMO_USERS = {
   student: {
@@ -9,7 +10,7 @@ export const DEMO_USERS = {
     email: 'student@merotutor.com',
     fullName: 'Aayush Maharjan',
     role: 'student',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+    avatar: null,
     phone: '+977 9841234567',
     address: 'Kathmandu, Nepal'
   },
@@ -18,7 +19,7 @@ export const DEMO_USERS = {
     email: 'parent@merotutor.com',
     fullName: 'Ramesh Sharma',
     role: 'parent',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80',
+    avatar: null,
     phone: '+977 9851098765',
     address: 'Lalitpur, Nepal'
   },
@@ -27,7 +28,7 @@ export const DEMO_USERS = {
     email: 'pooja.math@merotutor.com',
     fullName: 'Pooja Sharma',
     role: 'teacher',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80',
+    avatar: null,
     phone: '+977 9812345678',
     address: 'Kathmandu, Nepal'
   },
@@ -36,7 +37,7 @@ export const DEMO_USERS = {
     email: 'admin@merotutor.com',
     fullName: 'Platform Admin',
     role: 'admin',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+    avatar: null,
     phone: '+977 9801122334',
     address: 'Tinkune, Kathmandu, Nepal'
   }
@@ -45,87 +46,51 @@ export const DEMO_USERS = {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('merotutor_auth_user');
-      return saved ? JSON.parse(saved) : DEMO_USERS.student;
+      localStorage.removeItem('merotutor_auth_user');
+      const saved = localStorage.getItem(USER_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
     } catch {
-      return DEMO_USERS.student;
+      return null;
     }
   });
   const [loading, setLoading] = useState(false);
 
-  // Sync session with Supabase if configured
+  // Verify saved JWT session against the Express backend on startup
   useEffect(() => {
-    if (isSupabaseConfigured && supabase) {
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        if (session?.user) {
-          syncSupabaseProfile(session.user);
-        }
-      });
+    const token = getAuthToken();
+    if (!token) return;
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (session?.user) {
-          syncSupabaseProfile(session.user);
-        } else {
-          // If signed out from Supabase, retain demo or reset
+    apiRequest('/api/auth/me')
+      .then((res) => {
+        if (res?.user) {
+          setUser(res.user);
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.user));
         }
+      })
+      .catch(() => {
+        // Token expired or invalid
+        setAuthToken(null);
+        localStorage.removeItem(USER_STORAGE_KEY);
+        setUser(null);
       });
-
-      return () => subscription.unsubscribe();
-    }
   }, []);
 
-  async function syncSupabaseProfile(authUser) {
-    try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', authUser.id)
-        .single();
-
-      if (profile) {
-        const userData = {
-          id: profile.id,
-          email: profile.email,
-          fullName: profile.full_name,
-          role: profile.role,
-          avatar: profile.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
-          phone: profile.phone,
-          address: profile.address
-        };
-        setUser(userData);
-        localStorage.setItem('merotutor_auth_user', JSON.stringify(userData));
-      }
-    } catch (e) {
-      console.error('Failed to sync profile', e);
-    }
+  function persistSession(userData, token) {
+    if (token) setAuthToken(token);
+    setUser(userData);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userData));
   }
 
   // Email / Password Login
   async function login(email, password) {
     setLoading(true);
     try {
-      if (isSupabaseConfigured && supabase) {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        if (data.user) {
-          await syncSupabaseProfile(data.user);
-        }
-        return { success: true };
-      }
-
-      // Demo login matching email prefix
-      const matchKey = Object.keys(DEMO_USERS).find(k => 
-        email.toLowerCase().includes(k)
-      ) || 'student';
-
-      const loggedUser = {
-        ...DEMO_USERS[matchKey],
-        email
-      };
-
-      setUser(loggedUser);
-      localStorage.setItem('merotutor_auth_user', JSON.stringify(loggedUser));
-      return { success: true, user: loggedUser };
+      const data = await apiRequest('/api/auth/login', {
+        method: 'POST',
+        body: { email, password }
+      });
+      persistSession(data.user, data.token);
+      return { success: true, user: data.user };
     } catch (err) {
       return { success: false, error: err.message };
     } finally {
@@ -137,35 +102,12 @@ export function AuthProvider({ children }) {
   async function register(email, password, fullName, role = 'student') {
     setLoading(true);
     try {
-      if (isSupabaseConfigured && supabase) {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName,
-              role
-            }
-          }
-        });
-        if (error) throw error;
-        return { success: true, user: data.user };
-      }
-
-      // Demo registration
-      const newUser = {
-        id: `usr-${Date.now()}`,
-        email,
-        fullName,
-        role,
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
-        phone: '+977 98XXXXXXXX',
-        address: 'Nepal'
-      };
-
-      setUser(newUser);
-      localStorage.setItem('merotutor_auth_user', JSON.stringify(newUser));
-      return { success: true, user: newUser };
+      const data = await apiRequest('/api/auth/register', {
+        method: 'POST',
+        body: { email, password, fullName, role }
+      });
+      persistSession(data.user, data.token);
+      return { success: true, user: data.user };
     } catch (err) {
       return { success: false, error: err.message };
     } finally {
@@ -173,35 +115,16 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // Google OAuth Login
-  async function loginWithGoogle() {
+  // Google Sign-In with Custom Username
+  async function loginWithGoogle({ email, username, preferredRole = 'student' } = {}) {
     setLoading(true);
     try {
-      if (isSupabaseConfigured && supabase) {
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: window.location.origin
-          }
-        });
-        if (error) throw error;
-        return { success: true, data };
-      }
-
-      // Simulated Google OAuth login
-      const googleUser = {
-        id: 'usr-google-1',
-        email: 'learner.google@gmail.com',
-        fullName: 'Google User',
-        role: 'student',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
-        phone: '+977 9840000000',
-        address: 'Kathmandu, Nepal'
-      };
-
-      setUser(googleUser);
-      localStorage.setItem('merotutor_auth_user', JSON.stringify(googleUser));
-      return { success: true, user: googleUser };
+      const data = await apiRequest('/api/auth/google', {
+        method: 'POST',
+        body: { email, username, preferredRole }
+      });
+      persistSession(data.user, data.token);
+      return { success: true, user: data.user };
     } catch (err) {
       return { success: false, error: err.message };
     } finally {
@@ -211,18 +134,22 @@ export function AuthProvider({ children }) {
 
   // Logout
   async function logout() {
-    if (isSupabaseConfigured && supabase) {
-      await supabase.auth.signOut();
-    }
+    setAuthToken(null);
     setUser(null);
+    localStorage.removeItem(USER_STORAGE_KEY);
     localStorage.removeItem('merotutor_auth_user');
   }
 
-  // Fast Role Switcher for Testing/Demo
-  function switchDemoRole(role) {
-    if (DEMO_USERS[role]) {
-      setUser(DEMO_USERS[role]);
-      localStorage.setItem('merotutor_auth_user', JSON.stringify(DEMO_USERS[role]));
+  // Role Switcher for Testing
+  async function switchDemoRole(role) {
+    try {
+      const data = await apiRequest('/api/auth/demo-switch', {
+        method: 'POST',
+        body: { role }
+      });
+      persistSession(data.user, data.token);
+    } catch (err) {
+      console.error('Failed to switch demo role:', err);
     }
   }
 

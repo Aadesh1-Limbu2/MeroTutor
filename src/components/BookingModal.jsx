@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { createBooking } from '../services/store';
+import UserAvatar from './UserAvatar';
 import { X, Calendar, Clock, MapPin, CheckCircle, ArrowRight } from 'lucide-react';
 
 export default function BookingModal({ isOpen, onClose, teacher, onSuccess }) {
@@ -26,13 +27,17 @@ export default function BookingModal({ isOpen, onClose, teacher, onSuccess }) {
 
   async function handleBook(e) {
     e.preventDefault();
+    if (!user) {
+      showToast('Please sign in first before confirming your booking.');
+      return;
+    }
     setSubmitting(true);
 
     try {
       await createBooking({
-        student_id: user?.id || 'usr-student-1',
-        student_name: user?.fullName || 'Student Learner',
-        student_email: user?.email || 'student@merotutor.com',
+        student_id: user.id,
+        student_name: user.fullName,
+        student_email: user.email,
         teacher_id: teacher.id,
         teacher_name: teacher.name,
         subject,
@@ -69,11 +74,7 @@ export default function BookingModal({ isOpen, onClose, teacher, onSuccess }) {
 
         {/* Header with Teacher Mini Info */}
         <div className="flex items-center gap-4 border-b border-slate-100 pb-5 mb-5">
-          <img
-            src={teacher.avatar}
-            alt={teacher.name}
-            className="w-14 h-14 rounded-2xl object-cover ring-2 ring-brand-200"
-          />
+<UserAvatar name={teacher.name} size="xl" />
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
               Book a Lesson

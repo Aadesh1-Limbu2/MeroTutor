@@ -5,6 +5,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { fetchBookings, updateBookingStatus, fetchTeachers, fetchFavorites, toggleFavorite } from '../services/store';
 import TeacherCard from '../components/TeacherCard';
 import BookingModal from '../components/BookingModal';
+import UserAvatar from '../components/UserAvatar';
 import { 
   Calendar, 
   Heart, 
@@ -70,13 +71,22 @@ export default function StudentDashboard({ onOpenAuth }) {
   if (!user) {
     return (
       <div className="py-24 text-center max-w-md mx-auto px-4">
-        <h2 className="text-xl font-bold text-slate-800 mb-2">Sign in required</h2>
-        <p className="text-slate-500 text-sm mb-6">Please log in to access your student dashboard.</p>
+        <div className="w-14 h-14 rounded-2xl bg-blue-50 text-brand-600 border border-blue-200 flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <User className="w-7 h-7" />
+        </div>
+        <h2 className="text-2xl font-extrabold text-slate-800 tracking-tight mb-2">Student Sign In Required</h2>
+        <p className="text-slate-500 text-sm mb-6">
+          Please sign in with your email address or continue with Google (Gmail) to access your lessons and bookings.
+        </p>
         <button
-          onClick={onOpenAuth}
-          className="px-6 py-3 rounded-2xl bg-brand-600 text-white font-bold text-sm"
+          onClick={() => onOpenAuth({
+            mode: 'login',
+            title: 'Sign In to Student Dashboard',
+            subtitle: 'Sign in with your email or continue with Google (Gmail).'
+          })}
+          className="w-full py-3.5 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition-all"
         >
-          Sign In Now
+          Sign In with Email or Google
         </button>
       </div>
     );
@@ -91,11 +101,7 @@ export default function StudentDashboard({ onOpenAuth }) {
       {/* Welcome Banner */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
-          <img
-            src={user.avatar}
-            alt={user.fullName}
-            className="w-16 h-16 rounded-2xl object-cover ring-4 ring-brand-100 shadow-sm"
-          />
+          <UserAvatar name={user.fullName} size="xl" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">

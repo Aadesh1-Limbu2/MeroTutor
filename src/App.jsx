@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -14,17 +14,50 @@ import AdminDashboard from './pages/AdminDashboard';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 
-import { isSupabaseConfigured } from './services/supabase';
-import { Database, CheckCircle, Info } from 'lucide-react';
+import { Server } from 'lucide-react';
 
 export default function App() {
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('login');
-  const [showConfigNotice, setShowConfigNotice] = useState(!isSupabaseConfigured);
+  const [authConfig, setAuthConfig] = useState({
+    isOpen: false,
+    mode: 'login',
+    defaultRole: 'student',
+    title: '',
+    subtitle: '',
+    onSuccess: null
+  });
+  const [backendStatus, setBackendStatus] = useState('checking');
+  const [showConfigNotice, setShowConfigNotice] = useState(true);
 
-  function openAuth(mode = 'login') {
-    setAuthMode(mode);
-    setAuthModalOpen(true);
+  useEffect(() => {
+    fetch('/api/health')
+      .then((res) => (res.ok ? setBackendStatus('connected') : setBackendStatus('offline')))
+      .catch(() => setBackendStatus('offline'));
+  }, []);
+
+  function openAuth(options = 'login') {
+    if (typeof options === 'string') {
+      setAuthConfig({
+        isOpen: true,
+        mode: options,
+        defaultRole: 'student',
+        title: '',
+        subtitle: '',
+        onSuccess: null
+      });
+    } else if (typeof options === 'object' && options !== null) {
+      setAuthConfig({
+        isOpen: true,
+        mode: options.mode || 'login',
+        defaultRole: options.defaultRole || 'student',
+        title: options.title || '',
+        subtitle: options.subtitle || '',
+        onSuccess: options.onSuccess || null
+      });
+    }
+  }
+
+  function closeAuth() {
+    setAuthConfig(prev => ({ ...prev, isOpen: false }));
   }
 
   return (
@@ -32,12 +65,26 @@ export default function App() {
       
       {/* Backend Status Top Bar */}
       {showConfigNotice && (
-        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-brand-700 text-white text-xs px-4 py-2 flex items-center justify-between shadow-sm">
+        <div
+          className={`${
+            backendStatus === 'offline'
+              ? 'bg-gradient-to-r from-red-600 to-rose-600'
+              : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-brand-700'
+          } text-white text-xs px-4 py-2 flex items-center justify-between shadow-sm`}
+        >
           <div className="max-w-7xl mx-auto flex items-center gap-2 font-medium">
-            <Info className="w-4 h-4 flex-shrink-0 text-amber-300" />
-            <span>
-              <strong>Full-Stack Ready:</strong> Running with interactive seed database. To link your live Supabase project, provide <code className="bg-white/20 px-1 py-0.5 rounded font-mono">VITE_SUPABASE_URL</code> in <code className="bg-white/20 px-1 py-0.5 rounded font-mono">.env</code>.
-            </span>
+            <Server className="w-4 h-4 flex-shrink-0 text-amber-300" />
+            {backendStatus === 'offline' ? (
+              <span>
+                <strong>Express Backend Offline:</strong> Start the server with{' '}
+                <code className="bg-white/20 px-1 py-0.5 rounded font-mono">npm run dev</code> or{' '}
+                <code className="bg-white/20 px-1 py-0.5 rounded font-mono">npm run server</code>.
+              </span>
+            ) : (
+              <span>
+                <strong>Full-Stack Active:</strong> Connected to <strong>Node.js + Express.js</strong> REST API &amp; persistent storage (<code className="bg-white/20 px-1 py-0.5 rounded font-mono">server/data/db.json</code>).
+              </span>
+            )}
           </div>
           <button
             onClick={() => setShowConfigNotice(false)}
@@ -49,18 +96,18 @@ export default function App() {
       )}
 
       {/* Navigation Bar */}
-      <Navbar onOpenAuth={() => openAuth('login')} />
+      <Navbar onOpenAuth={openAuth} />
 
       {/* Main Content Router */}
       <main className="flex-1">
         <Routes>
-          <Route path="/" element={<HomePage onOpenAuth={() => openAuth('login')} />} />
-          <Route path="/teachers" element={<TeachersPage onOpenAuth={() => openAuth('login')} />} />
-          <Route path="/teachers/:id" element={<TeacherDetailPage onOpenAuth={() => openAuth('login')} />} />
-          <Route path="/become-a-teacher" element={<BecomeTeacherPage onOpenAuth={() => openAuth('login')} />} />
-          <Route path="/dashboard" element={<StudentDashboard onOpenAuth={() => openAuth('login')} />} />
-          <Route path="/teacher-dashboard" element={<TeacherDashboard onOpenAuth={() => openAuth('login')} />} />
-          <Route path="/admin" element={<AdminDashboard onOpenAuth={() => openAuth('login')} />} />
+          <Route path="/" element={<HomePage onOpenAuth={openAuth} />} />
+          <Route path="/teachers" element={<TeachersPage onOpenAuth={openAuth} />} />
+          <Route path="/teachers/:id" element={<TeacherDetailPage onOpenAuth={openAuth} />} />
+          <Route path="/become-a-teacher" element={<BecomeTeacherPage onOpenAuth={openAuth} />} />
+          <Route path="/dashboard" element={<StudentDashboard onOpenAuth={openAuth} />} />
+          <Route path="/teacher-dashboard" element={<TeacherDashboard onOpenAuth={openAuth} />} />
+          <Route path="/admin" element={<AdminDashboard onOpenAuth={openAuth} />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
         </Routes>
@@ -71,9 +118,13 @@ export default function App() {
 
       {/* Authentication Modal */}
       <AuthModal
-        isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
-        initialMode={authMode}
+        isOpen={authConfig.isOpen}
+        onClose={closeAuth}
+        initialMode={authConfig.mode}
+        defaultRole={authConfig.defaultRole}
+        title={authConfig.title}
+        subtitle={authConfig.subtitle}
+        onSuccess={authConfig.onSuccess}
       />
     </div>
   );

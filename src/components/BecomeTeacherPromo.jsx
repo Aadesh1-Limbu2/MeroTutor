@@ -1,8 +1,26 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
-export default function BecomeTeacherPromo() {
+export default function BecomeTeacherPromo({ onOpenAuth }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  function handleApplyClick(e) {
+    if (!user) {
+      e.preventDefault();
+      if (onOpenAuth) {
+        onOpenAuth({
+          mode: 'register',
+          defaultRole: 'teacher',
+          title: 'Sign In to Become a Teacher',
+          subtitle: 'Please sign in with your email address or continue with Google (Gmail) to apply as a teacher or coach.',
+          onSuccess: () => navigate('/become-a-teacher')
+        });
+      }
+    }
+  }
   return (
     <div className="bg-gradient-to-br from-white via-blue-50/60 to-indigo-50/40 rounded-3xl border-2 border-brand-200/90 p-8 shadow-card text-center relative overflow-hidden flex flex-col items-center">
       
@@ -53,6 +71,7 @@ export default function BecomeTeacherPromo() {
       {/* Apply Now button */}
       <Link
         to="/become-a-teacher"
+        onClick={handleApplyClick}
         className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md hover:shadow-hover hover:-translate-y-0.5 transition-all"
       >
         <span>Apply Now</span>

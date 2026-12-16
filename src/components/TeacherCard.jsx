@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Star, MapPin, Heart, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
+import UserAvatar from './UserAvatar';
 
 export default function TeacherCard({ teacher, onBook, isFavorite, onToggleFavorite }) {
   const { user } = useAuth();
@@ -14,13 +15,9 @@ export default function TeacherCard({ teacher, onBook, isFavorite, onToggleFavor
       {/* Top Row: Avatar, Online Dot, Details, Favorite Heart */}
       <div className="flex items-start gap-4 mb-4">
         
-        {/* Avatar with Online Indicator */}
+        {/* Avatar Initials with Online Indicator */}
         <div className="relative flex-shrink-0">
-          <img
-            src={teacher.avatar}
-            alt={teacher.name}
-            className="w-16 h-16 rounded-2xl object-cover ring-2 ring-slate-100 shadow-sm"
-          />
+          <UserAvatar name={teacher.name} size="xl" isTeacher={true} />
           <span
             className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white"
             title="Available for bookings"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
+import UserAvatar from '../components/UserAvatar';
 import { 
   fetchTeachers, 
   updateTeacherApproval, 
@@ -69,13 +70,21 @@ export default function AdminDashboard({ onOpenAuth }) {
   if (!user) {
     return (
       <div className="py-24 text-center max-w-md mx-auto px-4">
-        <h2 className="text-xl font-bold text-slate-800 mb-2">Admin Sign In Required</h2>
+        <div className="w-14 h-14 rounded-2xl bg-blue-50 text-brand-600 border border-blue-200 flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <Shield className="w-7 h-7" />
+        </div>
+        <h2 className="text-2xl font-extrabold text-slate-800 tracking-tight mb-2">Admin Sign In Required</h2>
         <p className="text-slate-500 text-sm mb-6">Please log in as an administrator to access this area.</p>
         <button
-          onClick={onOpenAuth}
-          className="px-6 py-3 rounded-2xl bg-brand-600 text-white font-bold text-sm"
+          onClick={() => onOpenAuth({
+            mode: 'login',
+            defaultRole: 'admin',
+            title: 'Admin Sign In',
+            subtitle: 'Sign in with administrator credentials.'
+          })}
+          className="w-full py-3.5 px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition-all"
         >
-          Sign In
+          Admin Sign In
         </button>
       </div>
     );
@@ -113,9 +122,9 @@ export default function AdminDashboard({ onOpenAuth }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
         
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Learners</div>
-          <div className="text-3xl font-extrabold text-slate-900">{stats?.totalStudents || 1420}</div>
-          <div className="text-xs text-emerald-600 font-medium mt-1">Across 15+ cities</div>
+          <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Registered Learners</div>
+          <div className="text-3xl font-extrabold text-slate-900">{stats?.totalStudents ?? 0}</div>
+          <div className="text-xs text-emerald-600 font-medium mt-1">Student &amp; parent accounts</div>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
@@ -193,11 +202,7 @@ export default function AdminDashboard({ onOpenAuth }) {
                 className="bg-white rounded-2xl p-6 border-2 border-amber-200/90 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-5"
               >
                 <div className="flex items-start gap-4">
-                  <img
-                    src={t.avatar}
-                    alt={t.name}
-                    className="w-16 h-16 rounded-2xl object-cover ring-2 ring-amber-100"
-                  />
+                  <UserAvatar name={t.name} size="xl" isTeacher={true} />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-extrabold text-base text-slate-900">{t.name}</span>
@@ -257,7 +262,7 @@ export default function AdminDashboard({ onOpenAuth }) {
                 {approvedTeachers.map(t => (
                   <tr key={t.id} className="hover:bg-slate-50">
                     <td className="p-4 flex items-center gap-3">
-                      <img src={t.avatar} alt={t.name} className="w-8 h-8 rounded-full object-cover" />
+                      <UserAvatar name={t.name} size="sm" isTeacher={true} />
                       <div>
                         <div className="font-bold text-slate-900">{t.name}</div>
                         <div className="text-[10px] text-slate-400">{t.qualification}</div>

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
+import UserAvatar from './UserAvatar';
 import { 
   Bell, 
   User, 
@@ -14,7 +15,7 @@ import {
   Shield, 
   GraduationCap, 
   Calendar,
-  Check
+  LogIn
 } from 'lucide-react';
 
 export default function Navbar({ onOpenAuth }) {
@@ -42,6 +43,31 @@ export default function Navbar({ onOpenAuth }) {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  function handleBecomeTeacherClick(e) {
+    if (!user) {
+      e.preventDefault();
+      onOpenAuth({
+        mode: 'register',
+        defaultRole: 'teacher',
+        title: 'Sign In to Become a Teacher',
+        subtitle: 'Sign in with your email or continue with Google to submit your teacher credentials and start teaching.',
+        onSuccess: () => navigate('/become-a-teacher')
+      });
+    }
+  }
+
+  function handleNotifClick() {
+    if (!user) {
+      onOpenAuth({
+        mode: 'login',
+        title: 'Sign In to View Notifications',
+        subtitle: 'Sign in with your email address or Google to check your lesson updates.'
+      });
+      return;
+    }
+    setNotifDropdownOpen(!notifDropdownOpen);
+  }
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm transition-colors">
@@ -98,6 +124,7 @@ export default function Navbar({ onOpenAuth }) {
 
           <NavLink
             to="/become-a-teacher"
+            onClick={handleBecomeTeacherClick}
             className={({ isActive }) =>
               `px-3.5 py-2 rounded-2xl text-sm font-semibold transition-all ${
                 isActive
@@ -159,25 +186,25 @@ export default function Navbar({ onOpenAuth }) {
           )}
         </nav>
 
-        {/* Right Action Icons: Notifications & Profile */}
+        {/* Right Action Icons: Notifications & Profile / Auth */}
         <div className="flex items-center gap-2 sm:gap-3">
           
-          {/* Notifications Dropdown */}
+          {/* Notifications Button */}
           <div className="relative" ref={notifRef}>
             <button
-              onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
+              onClick={handleNotifClick}
               className="relative w-10 h-10 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-brand-600 flex items-center justify-center transition-all shadow-sm"
               title="Notifications"
               aria-label="Notifications"
             >
               <Bell className="w-5 h-5" />
-              {unreadCount > 0 && (
+              {user && unreadCount > 0 && (
                 <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white animate-pulse" />
               )}
             </button>
 
-            {/* Notification Popup Dropdown */}
-            {notifDropdownOpen && (
+            {/* Notification Popup Dropdown (Only for signed in user) */}
+            {notifDropdownOpen && user && (
               <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-3 z-50 animate-in fade-in zoom-in-95 duration-150">
                 <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -236,7 +263,7 @@ export default function Navbar({ onOpenAuth }) {
             )}
           </div>
 
-          {/* User Profile Button / Dropdown */}
+          {/* User Profile Button OR Sign In / Register Buttons */}
           <div className="relative" ref={profileRef}>
             {user ? (
               <button
@@ -244,11 +271,7 @@ export default function Navbar({ onOpenAuth }) {
                 className="flex items-center gap-2 p-1.5 pr-2.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 transition-all shadow-sm"
                 aria-label="User profile menu"
               >
-                <img
-                  src={user.avatar}
-                  alt={user.fullName}
-                  className="w-8 h-8 rounded-xl object-cover ring-2 ring-brand-200"
-                />
+                <UserAvatar name={user.fullName} size="sm" />
                 <span className="hidden sm:inline-block text-xs font-bold text-slate-800 max-w-[100px] truncate">
                   {user.fullName.split(' ')[0]}
                 </span>
@@ -257,24 +280,38 @@ export default function Navbar({ onOpenAuth }) {
                 </span>
               </button>
             ) : (
-              <button
-                onClick={onOpenAuth}
-                className="px-4 py-2 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition-all"
-              >
-                Sign In
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => onOpenAuth({
+                    mode: 'login',
+                    title: 'Sign In to MeroTutor',
+                    subtitle: 'Sign in with your email address or continue with Google (Gmail).'
+                  })}
+                  className="px-4 py-2 rounded-2xl border-2 border-slate-200 hover:border-brand-300 hover:bg-slate-50 text-slate-800 font-bold text-xs sm:text-sm transition-all shadow-sm flex items-center gap-1.5"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-brand-600" />
+                  <span>Sign In</span>
+                </button>
+
+                <button
+                  onClick={() => onOpenAuth({
+                    mode: 'register',
+                    title: 'Create Your Account',
+                    subtitle: 'Register with your email address or continue with Google.'
+                  })}
+                  className="hidden sm:inline-flex px-4 py-2 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+                >
+                  Register
+                </button>
+              </div>
             )}
 
-            {/* Profile Dropdown Menu */}
+            {/* Profile Dropdown Menu (Only for signed in user) */}
             {profileDropdownOpen && user && (
               <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
                 {/* User quick badge */}
                 <div className="p-3 bg-slate-50 rounded-xl mb-2 flex items-center gap-3">
-                  <img
-                    src={user.avatar}
-                    alt={user.fullName}
-                    className="w-11 h-11 rounded-xl object-cover ring-2 ring-white"
-                  />
+                  <UserAvatar name={user.fullName} size="md" />
                   <div className="overflow-hidden">
                     <div className="font-bold text-sm text-slate-900 truncate">
                       {user.fullName}
@@ -322,7 +359,7 @@ export default function Navbar({ onOpenAuth }) {
                   )}
                 </div>
 
-                {/* Role Switcher (For smooth testing of Student, Parent, Teacher, Admin) */}
+                {/* Role Switcher */}
                 <div className="px-3 py-1.5 text-[11px] font-bold uppercase text-slate-400 tracking-wider">
                   Switch Demo Persona
                 </div>
@@ -432,7 +469,10 @@ export default function Navbar({ onOpenAuth }) {
           </NavLink>
           <NavLink
             to="/become-a-teacher"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={(e) => {
+              setMobileMenuOpen(false);
+              handleBecomeTeacherClick(e);
+            }}
             className="block px-4 py-2.5 rounded-xl font-semibold text-sm text-slate-700 hover:bg-blue-50 hover:text-brand-600"
           >
             Become a Teacher
@@ -451,7 +491,37 @@ export default function Navbar({ onOpenAuth }) {
           >
             Contact
           </NavLink>
-          {user && (
+
+          {!user ? (
+            <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuth({
+                    mode: 'login',
+                    title: 'Sign In to MeroTutor',
+                    subtitle: 'Sign in with your email or continue with Google.'
+                  });
+                }}
+                className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-800 font-bold text-sm text-center"
+              >
+                Sign In with Email / Google
+              </button>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuth({
+                    mode: 'register',
+                    title: 'Create Your Account',
+                    subtitle: 'Register with your email or continue with Google.'
+                  });
+                }}
+                className="w-full py-2.5 rounded-xl bg-brand-600 text-white font-bold text-sm text-center"
+              >
+                Register
+              </button>
+            </div>
+          ) : (
             <Link
               to={isAdmin ? '/admin' : isTeacher ? '/teacher-dashboard' : '/dashboard'}
               onClick={() => setMobileMenuOpen(false)}
