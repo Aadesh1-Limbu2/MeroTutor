@@ -1,0 +1,59 @@
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../AuthContext.jsx";
+import Icon from "../components/Icons.jsx";
+
+export default function AuthPage({ mode }) {
+  const isSignup = mode === "signup";
+  const { signIn, signUp } = useAuth();
+  const nav = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || "/profile";
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError(""); setBusy(true);
+    try {
+      if (isSignup) await signUp(form.name, form.email, form.password);
+      else await signIn(form.email, form.password);
+      nav(from, { replace: true });
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="container section">
+      <div className="auth">
+        <aside className="auth-side">
+          <h2>{isSignup ? "Join Merotutor" : "Welcome back"}</h2>
+          <p>Learn from people near you, or online.</p>
+          <ul>
+            <li><Icon name="check" size={18} /> Find tutors for any subject</li>
+            <li><Icon name="check" size={18} /> Online and offline classes</li>
+            <li><Icon name="check" size={18} /> Apply to become a teacher</li>
+          </ul>
+        </aside>
+        <div className="auth-form">
+          <h1>{isSignup ? "Create your account" : "Sign in"}</h1>
+          <form onSubmit={submit} className="form">
+            {isSignup && <label>Full name<input value={form.name} onChange={set("name")} required /></label>}
+            <label>Email<input type="email" value={form.email} onChange={set("email")} required /></label>
+            <label>Password<input type="password" value={form.password} onChange={set("password")} minLength={6} required />
+              {isSignup && <small>At least 6 characters.</small>}
+            </label>
+            {error && <p className="alert error">{error}</p>}
+            <button className="btn btn-lg full" disabled={busy}>{busy ? "Please wait..." : isSignup ? "Create account" : "Sign in"}</button>
+          </form>
+          <p className="muted">
+            {isSignup ? "Already have an account? " : "New here? "}
+            <Link to={isSignup ? "/signin" : "/signup"} state={location.state}>{isSignup ? "Sign in" : "Create an account"}</Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

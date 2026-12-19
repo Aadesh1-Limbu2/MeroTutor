@@ -1,0 +1,223 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../AuthContext.jsx";
+import { api } from "../api.js";
+import RequireAuth from "../components/RequireAuth.jsx";
+import TeacherForm from "../components/TeacherForm.jsx";
+import { MODE_LABEL } from "./Tutors.jsx";
+
+const when = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
+
+function BookingCard({ b, who, contact, children }) {
+  return (
+    <article className="booking">
+      <div className="app-head">
+        <div>
+          <h3>{who}</h3>
+          <small>{b.subject} · {MODE_LABEL[b.mode]} · sent {when(b.createdAt)}</small>
+        </div>
+        <span className={`pill ${b.status}`}>{b.status}</span>
+      </div>
+      {(b.preferredDays.length > 0 || b.preferredTime) && (
+        <p className="muted small">Preferred: {b.preferredDays.join(", ")}{b.preferredDays.length && b.preferredTime ? " · " : ""}{b.preferredTime}</p>
+      )}
+      {b.message && <p className="quote">{b.message}</p>}
+      {contact}
+      {children && <div className="row">{children}</div>}
+    </article>
+  );
+}
+
+function Content() {
+  const { token, user, setUser } = useAuth();
+  const [form, setForm] = useState({ name: user.name, phone: user.phone, city: user.city, bio: user.bio });
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState({ type: "", text: "" });
+
+  const [teacher, setTeacher] = useState(null);
+  const [teacherState, setTeacherState] = useState("loading"); // loading | ready | error
+  const [teacherError, setTeacherError] = useState("");
+  const [teacherNote, setTeacherNote] = useState({ type: "", text: "" });
+  const [editing, setEditing] = useState(false);
+
+  const [bookings, setBookings] = useState(null);
+  const [bMsg, setBMsg] = useState({ type: "", text: "" });
+  const [busyId, setBusyId] = useState(null);
+
+  const loadTeacher = useCallback(() => {
+    setTeacherState("loading"); setTeacherError("");
+    api("/teachers/mine", { token })
+      .then((a) => { setTeacher(a); setTeacherState("ready"); })
+      .catch((e) => { setTeacherError(e.message); setTeacherState("error"); });
+  }, [token]);
+  const loadBookings = useCallback(() => {
+    api("/bookings/mine", { token })
+      .then((d) => { setBookings(d); })
+      .catch((e) => setBMsg({ type: "error", text: e.message }));
+  }, [token]);
+  useEffect(() => { loadTeacher(); loadBookings(); }, [loadTeacher, loadBookings]);
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const save = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    setSaving(true); setMsg({ type: "", text: "" });
+    try {
+      setUser(await api("/me", { method: "PUT", token, body: form }));
+      setMsg({ type: "ok", text: "Profile saved." });
+    } catch (err) { setMsg({ type: "error", text: err.message }); }
+    finally { setSaving(false); }
+  };
+
+  const act = async (id, action) => {
+    setBusyId(id); setBMsg({ type: "", text: "" });
+    try {
+      await api(`/bookings/${id}`, { method: "PATCH", token, body: { action } });
+      setBMsg({ type: "ok", text: `Request ${{ accept: "accepted", decline: "declined", cancel: "cancelled" }[action]}.` });
+    } catch (err) { setBMsg({ type: "error", text: err.message }); }
+    finally { setBusyId(null); loadBookings(); }
+  };
+
+  const saveTeacher = async (payload) => {
+    const { requiresReview, ...updated } = await api("/teachers/mine", { method: "PUT", token, body: payload });
+    delete updated.changedFields;
+    setTeacher(updated); setEditing(false);
+    setTeacherNote(requiresReview
+      ? { type: "info", text: "Saved. Because you changed your name, qualification, experience, courses or bio, an admin will review your profile again. It is hidden from Find Tutors until approved." }
+      : updated.status === "pending"
+        ? { type: "info", text: "Saved and sent for review again." }
+        : { type: "ok", text: "Changes saved." });
+  };
+
+  return (
+    <div className="container narrow section">
+      <div className="profile-head">
+        <span className="avatar lg">{user.name?.[0]?.toUpperCase()}</span>
+        <div>
+          <h1>{user.name}</h1>
+          <p className="muted">{user.email}{user.role !== "student" && <> · <span className="pill approved">{user.role}</span></>}</p>
+        </div>
+      </div>
+
+      <form className="form panel" onSubmit={save}>
+        <div className="two">
+          <label>Full name<input value={form.name} onChange={set("name")} required /></label>
+          <label>Phone<input value={form.phone} onChange={set("phone")} /></label>
+        </div>
+        <label>City<input value={form.city} onChange={set("city")} /></label>
+        <label>About me<textarea rows="3" value={form.bio} onChange={set("bio")} /></label>
+        {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
+        <div><button className="btn" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button></div>
+      </form>
+
+      {/* ---------- teacher application ---------- */}
+      {editing && teacher ? (
+        <>
+          <h2>Edit teacher application</h2>
+          <TeacherForm initial={teacher} submitLabel="Save changes" reviewNotice={teacher.status === "approved"}
+            onSubmit={saveTeacher} onCancel={() => setEditing(false)} />
+        </>
+      ) : (
+        <div className="panel">
+          <div className="app-head">
+            <h2>Teacher application</h2>
+            {teacher && <span className={`pill ${teacher.status}`}>{teacher.status}</span>}
+          </div>
+          {teacherState === "loading" && <p className="muted">Loading...</p>}
+          {teacherState === "error" && (
+            <>
+              <p className="alert error">Could not load your application. {teacherError}</p>
+              <button className="btn btn-ghost" onClick={loadTeacher}>Try again</button>
+            </>
+          )}
+          {teacherNote.text && <p className={`alert ${teacherNote.type}`}>{teacherNote.text}</p>}
+          {teacherState === "ready" && teacher && (
+            <>
+              {teacher.status === "pending" && <p className="muted">Waiting for admin approval. You will appear in Find Tutors once approved.</p>}
+              {teacher.status === "rejected" && (
+                <p className="alert error">
+                  This application was rejected.{teacher.rejectionReason ? <> <b>Reason:</b> {teacher.rejectionReason}</> : null}{" "}
+                  Edit it and save to send it for review again.
+                </p>
+              )}
+              {teacher.status === "approved" && <p className="muted">You are listed publicly. <Link to={`/tutors/${teacher.id}`}>View public profile</Link></p>}
+              <dl className="facts">
+                <div><dt>Courses</dt><dd>{teacher.courses.join(", ")}</dd></div>
+                <div><dt>Mode</dt><dd>{MODE_LABEL[teacher.mode]}{teacher.city ? ` · ${teacher.city}` : ""}</dd></div>
+                <div><dt>Qualification</dt><dd>{teacher.qualification || "-"}{teacher.experience !== "" ? ` · ${teacher.experience} yrs experience` : ""}</dd></div>
+                <div><dt>Rate</dt><dd>{teacher.rate !== "" ? `NPR ${teacher.rate} per hour` : "-"}</dd></div>
+                <div><dt>Available days</dt><dd>{teacher.availability.join(", ") || "-"}</dd></div>
+                <div><dt>Languages</dt><dd>{teacher.languages || "-"}</dd></div>
+                <div><dt>Contact</dt><dd>{teacher.email}{teacher.phone ? ` · ${teacher.phone}` : ""}</dd></div>
+              </dl>
+              {teacher.bio && <p className="muted">{teacher.bio}</p>}
+              <button className="btn btn-ghost" onClick={() => { setTeacherNote({ type: "", text: "" }); setEditing(true); }}>Edit application</button>
+            </>
+          )}
+          {teacherState === "ready" && !teacher && (
+            <>
+              <p>You haven&apos;t applied to teach yet.</p>
+              <Link className="btn btn-ghost" to="/become-teacher">Become a teacher</Link>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ---------- bookings ---------- */}
+      <div className="panel">
+        <h2>My bookings / requests</h2>
+        {bMsg.text && <p className={`alert ${bMsg.type}`}>{bMsg.text}</p>}
+        {!bookings && !bMsg.text && <p className="muted">Loading...</p>}
+        {!bookings && bMsg.type === "error" && <button className="btn btn-ghost" onClick={loadBookings}>Try again</button>}
+
+        {bookings && (
+          <>
+            <h3 className="sub">Requests I sent</h3>
+            {bookings.sent.length === 0 && (
+              <p className="muted">No requests yet. <Link to="/tutors">Find a tutor</Link> to send one.</p>
+            )}
+            {bookings.sent.map((b) => (
+              <BookingCard key={b.id} b={b}
+                who={b.teacher.listed ? <Link to={`/tutors/${b.teacher.id}`}>{b.teacher.fullName}</Link> : b.teacher.fullName}
+                contact={b.status === "accepted" && (
+                  <p className="alert ok">Accepted. Contact your tutor: {b.teacher.email}{b.teacher.phone ? ` · ${b.teacher.phone}` : ""}</p>
+                )}>
+                {b.status === "pending" && (
+                  <button className="btn btn-ghost btn-sm danger" disabled={busyId === b.id} onClick={() => act(b.id, "cancel")}>Cancel request</button>
+                )}
+              </BookingCard>
+            ))}
+
+            {bookings.isTeacher && (
+              <>
+                <h3 className="sub">Requests I received</h3>
+                {bookings.received.length === 0 && <p className="muted">No student requests yet.</p>}
+                {bookings.received.map((b) => (
+                  <BookingCard key={b.id} b={b} who={b.student.name}
+                    contact={b.student.email && (
+                      <p className="muted small">Student contact: {b.student.email}{b.student.phone ? ` · ${b.student.phone}` : ""}</p>
+                    )}>
+                    {b.status === "pending" && (
+                      <>
+                        <button className="btn btn-sm" disabled={busyId === b.id} onClick={() => act(b.id, "accept")}>Accept</button>
+                        <button className="btn btn-ghost btn-sm danger" disabled={busyId === b.id} onClick={() => act(b.id, "decline")}>Decline</button>
+                      </>
+                    )}
+                  </BookingCard>
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Profile() {
+  return (
+    <RequireAuth from="/profile" title="Your profile" message="Sign in to see and edit your profile.">
+      <Content />
+    </RequireAuth>
+  );
+}

@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../AuthContext.jsx";
+import { api } from "../api.js";
+import Pager from "../components/Pager.jsx";
+import RequireAuth from "../components/RequireAuth.jsx";
+import { MODE_LABEL } from "./Tutors.jsx";
+
+const STATUS_TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["", "All"]];
+const PAGE_SIZE = 10;
+const when = (d) => (d ? new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+
+function Applications({ token }) {
+  const [tab, setTab] = useState("pending");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState({ items: [], total: 0, totalPages: 1 });
+  const [fetching, setFetching] = useState(true);
+  const [busy, setBusy] = useState(null);
+  const [rejecting, setRejecting] = useState(null); // application id with the reason box open
+  const [reason, setReason] = useState("");
+  const [msg, setMsg] = useState({ type: "", text: "" });
+
+  const load = useCallback(() => {
+    setFetching(true);
+    api(`/admin/teachers?page=${page}&limit=${PAGE_SIZE}${tab ? `&status=${tab}` : ""}`, { token })
+      .then((d) => {
+        if (d.items.length === 0 && d.total > 0 && page > d.totalPages) setPage(d.totalPages); // e.g. the last item on a page was just handled
+        else setData(d);
+      })
+      .catch((e) => setMsg({ type: "error", text: e.message }))
+      .finally(() => setFetching(false));
+  }, [tab, page, token]);
+  useEffect(() => { load(); }, [load]);
+
+  const changeTab = (v) => { setTab(v); setPage(1); setRejecting(null); setMsg({ type: "", text: "" }); };
+
+  const setStatus = async (id, status, why) => {
+    setBusy(id);
+    try {
+      await api(`/admin/teachers/${id}/status`, { method: "PATCH", token, body: { status, reason: why } });
+      setMsg({ type: "ok", text: `Application ${status}.` });
+      setRejecting(null); setReason("");
+      load();
+    } catch (e) { setMsg({ type: "error", text: e.message }); }
+    finally { setBusy(null); }
+  };
+
+  return (
+    <>
+      <p className="muted">Approve applications to make teachers visible in Find Tutors.</p>
+      <div className="tabs" role="tablist">
+        {STATUS_TABS.map(([v, l]) => (
+          <button key={l} role="tab" aria-selected={tab === v} className={`tab ${tab === v ? "on" : ""}`} onClick={() => changeTab(v)}>{l}</button>
+        ))}
+      </div>
+      {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
+      {fetching && <p className="muted">Loading...</p>}
+      {!fetching && data.items.length === 0 && <div className="panel center-panel"><p className="muted">No applications here.</p></div>}
+      {data.items.map((a) => (
+        <article className="panel app-card" key={a.id}>
+          <div className="app-head">
+            <div>
+              <h3>{a.fullName}</h3>
+              <small>Account: {a.accountName} · {a.accountEmail}</small>
+            </div>
+            <span className={`pill ${a.status}`}>{a.status}</span>
+          </div>
+          <dl className="facts">
+            <div><dt>Courses</dt><dd>{a.courses.join(", ")}</dd></div>
+            <div><dt>Mode</dt><dd>{MODE_LABEL[a.mode]}{a.city ? ` · ${a.city}` : ""}</dd></div>
+            <div><dt>Qualification</dt><dd>{a.qualification || "-"}{a.experience !== "" ? ` · ${a.experience} yrs` : ""}</dd></div>
+            <div><dt>Rate</dt><dd>{a.rate !== "" ? `NPR ${a.rate}/hr` : "-"}</dd></div>
+            <div><dt>Days</dt><dd>{a.availability.join(", ") || "-"}</dd></div>
+            <div><dt>Contact</dt><dd>{a.email}{a.phone ? ` · ${a.phone}` : ""}</dd></div>
+          </dl>
+          {a.bio && <p className="muted">{a.bio}</p>}
+          {a.status === "rejected" && a.rejectionReason && <p className="alert error"><b>Reason given:</b> {a.rejectionReason}</p>}
+
+          {rejecting === a.id ? (
+            <div className="form reason-box">
+              <label>Reason for rejecting (optional, the teacher will see it)
+                <textarea rows="3" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Please add your qualification and teaching experience." />
+              </label>
+              <div className="row">
+                <button className="btn btn-sm danger-fill" disabled={busy === a.id} onClick={() => setStatus(a.id, "rejected", reason)}>Confirm reject</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => { setRejecting(null); setReason(""); }}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <div className="row">
+              <button className="btn btn-sm" disabled={busy === a.id || a.status === "approved"} onClick={() => setStatus(a.id, "approved")}>Approve</button>
+              <button className="btn btn-ghost btn-sm danger" disabled={busy === a.id || a.status === "rejected"} onClick={() => { setRejecting(a.id); setReason(""); }}>Reject</button>
+            </div>
+          )}
+        </article>
+      ))}
+      <Pager page={page} totalPages={data.totalPages} onPage={setPage} />
+      {data.total > 0 && <p className="muted small center">{data.total} application{data.total === 1 ? "" : "s"}</p>}
+    </>
+  );
+}
+
+function SupportInbox({ token }) {
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState({ items: [], total: 0, totalPages: 1 });
+  const [fetching, setFetching] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setFetching(true); setError("");
+    api(`/admin/support?page=${page}&limit=${PAGE_SIZE}`, { token })
+      .then(setData)
+      .catch((e) => setError(e.message))
+      .finally(() => setFetching(false));
+  }, [page, token]);
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <>
+      <p className="muted">Messages sent from the Help page, newest first.</p>
+      {error && <p className="alert error">{error}</p>}
+      {fetching && <p className="muted">Loading...</p>}
+      {!fetching && !error && data.items.length === 0 && <div className="panel center-panel"><p className="muted">No messages yet.</p></div>}
+      {data.items.map((m) => (
+        <article className="panel app-card" key={m.id}>
+          <div className="app-head">
+            <div>
+              <h3>{m.name || "(no name)"}</h3>
+              <small>{m.email} · {when(m.createdAt)}</small>
+            </div>
+            <a className="btn btn-ghost btn-sm" href={`mailto:${m.email}?subject=${encodeURIComponent("Merotutor support")}`}>Reply by email</a>
+          </div>
+          <p className="quote">{m.message}</p>
+        </article>
+      ))}
+      <Pager page={page} totalPages={data.totalPages} onPage={setPage} />
+      {data.total > 0 && <p className="muted small center">{data.total} message{data.total === 1 ? "" : "s"}</p>}
+    </>
+  );
+}
+
+function Content() {
+  const { token, user } = useAuth();
+  const [view, setView] = useState("applications");
+  if (user.role !== "admin")
+    return (
+      <div className="container narrow section">
+        <div className="panel center-panel">
+          <h1>Admins only</h1>
+          <p className="muted">Your account does not have admin access.</p>
+        </div>
+      </div>
+    );
+  return (
+    <div className="container section tight">
+      <h1>Admin</h1>
+      <div className="tabs view-tabs" role="tablist">
+        <button role="tab" aria-selected={view === "applications"} className={`tab ${view === "applications" ? "on" : ""}`} onClick={() => setView("applications")}>Teacher applications</button>
+        <button role="tab" aria-selected={view === "support"} className={`tab ${view === "support" ? "on" : ""}`} onClick={() => setView("support")}>Support inbox</button>
+      </div>
+      {view === "applications" ? <Applications token={token} /> : <SupportInbox token={token} />}
+    </div>
+  );
+}
+
+export default function Admin() {
+  return (
+    <RequireAuth from="/admin" title="Admins only" message="Sign in with an admin account to continue.">
+      <Content />
+    </RequireAuth>
+  );
+}

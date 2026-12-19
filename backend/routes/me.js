@@ -1,0 +1,65 @@
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const { asyncHandler } = require("../middleware/errors");
+const { clean } = require("../lib/utils");
+const { userOut } = require("../lib/mappers");
+
+module.exports = ({ pool, auth, sign }) => {
+  const r = express.Router();
+  r.use(auth);
+
+  r.get("/", asyncHandler(async (req, res) => {
+    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    if (!rows.length) return res.status(404).json({ message: "User not found." });
+    res.json(userOut(rows[0]));
+  }));
+
+  r.put("/", asyncHandler(async (req, res) => {
+    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    if (!rows.length) return res.status(404).json({ message: "User not found." });
+    const cur = rows[0], b = req.body;
+    const name = typeof b.name === "string" ? clean(b.name, 100) : cur.name;
+    if (!name) return res.status(400).json({ message: "Name cannot be empty." });
+    await pool.execute("UPDATE users SET name = ?, phone = ?, city = ?, bio = ? WHERE id = ?", [
+      name,
+      typeof b.phone === "string" ? clean(b.phone, 20) : cur.phone,
+      typeof b.city === "string" ? clean(b.city, 100) : cur.city,
+      typeof b.bio === "string" ? clean(b.bio, 2000) : cur.bio,
+      req.user.id,
+    ]);
+    const [updated] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    res.json(userOut(updated[0]));
+  }));
+
+  // Notification preferences are saved on the account (they follow the user to every device).
+  r.put("/preferences", asyncHandler(async (req, res) => {
+    const { emailUpdates, classReminders } = req.body;
+    if ((emailUpdates !== undefined && typeof emailUpdates !== "boolean") || (classReminders !== undefined && typeof classReminders !== "boolean"))
+      return res.status(400).json({ message: "Preferences must be true or false." });
+    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    const cur = rows[0];
+    await pool.execute("UPDATE users SET email_updates = ?, class_reminders = ? WHERE id = ?", [
+      emailUpdates ?? !!cur.email_updates ? 1 : 0, classReminders ?? !!cur.class_reminders ? 1 : 0, req.user.id,
+    ]);
+    const [updated] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    res.json(userOut(updated[0]));
+  }));
+
+  // Changing the password bumps token_version, which invalidates every other signed-in device.
+  // A fresh token is returned so the current device stays signed in.
+  r.put("/password", asyncHandler(async (req, res) => {
+    const current = typeof req.body.currentPassword === "string" ? req.body.currentPassword : "";
+    const next = typeof req.body.newPassword === "string" ? req.body.newPassword : "";
+    if (!current || !next) return res.status(400).json({ message: "Enter your current and new password." });
+    if (next.length < 6 || next.length > 72) return res.status(400).json({ message: "New password must be 6 to 72 characters." });
+    const [rows] = await pool.execute("SELECT password FROM users WHERE id = ?", [req.user.id]);
+    if (!rows.length) return res.status(404).json({ message: "User not found." });
+    if (!(await bcrypt.compare(current, rows[0].password))) return res.status(400).json({ message: "Current password is incorrect." });
+    if (current === next) return res.status(400).json({ message: "New password must be different from the current one." });
+    await pool.execute("UPDATE users SET password = ?, token_version = token_version + 1 WHERE id = ?", [await bcrypt.hash(next, 10), req.user.id]);
+    const [v] = await pool.execute("SELECT token_version FROM users WHERE id = ?", [req.user.id]);
+    res.json({ message: "Password changed. Other devices were signed out.", token: sign(req.user.id, v[0].token_version) });
+  }));
+
+  return r;
+};

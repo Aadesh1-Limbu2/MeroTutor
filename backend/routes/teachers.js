@@ -1,0 +1,121 @@
+const express = require("express");
+const { asyncHandler } = require("../middleware/errors");
+const { withTransaction } = require("../db");
+const { MODES, clean, toId, likeEsc, parsePaging, pageOut } = require("../lib/utils");
+const { teacherOut, publicTeacher } = require("../lib/mappers");
+const { attachLists, saveLists, parseTeacher, changedSensitiveFields } = require("../lib/teacherData");
+
+module.exports = ({ pool, auth, optionalAuth }) => {
+  const r = express.Router();
+
+  // ----- the signed-in user's own application -----
+  r.post("/apply", auth, asyncHandler(async (req, res) => {
+    const { data: d, error } = parseTeacher(req.body);
+    if (error) return res.status(400).json({ message: error });
+    let id;
+    try {
+      id = await withTransaction(pool, async (conn) => {
+        const [exists] = await conn.execute("SELECT id FROM teacher_applications WHERE user_id = ? FOR UPDATE", [req.user.id]);
+        if (exists.length) return null;
+        const [ins] = await conn.execute(
+          `INSERT INTO teacher_applications
+           (user_id, full_name, email, phone, mode, city, qualification, experience, rate, languages, bio)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [req.user.id, d.fullName, d.email, d.phone, d.mode, d.city, d.qualification, d.experience, d.rate, d.languages, d.bio]);
+        await saveLists(conn, ins.insertId, d.courses, d.availability);
+        return ins.insertId;
+      });
+    } catch (e) {
+      if (e.code === "ER_DUP_ENTRY") id = null; else throw e;
+    }
+    if (!id) return res.status(409).json({ message: "You already applied. Check your profile for the status." });
+    const [rows] = await pool.execute("SELECT * FROM teacher_applications WHERE id = ?", [id]);
+    res.json(teacherOut((await attachLists(pool, rows))[0]));
+  }));
+
+  r.get("/mine", auth, asyncHandler(async (req, res) => {
+    const [rows] = await pool.execute("SELECT * FROM teacher_applications WHERE user_id = ?", [req.user.id]);
+    res.json(rows.length ? teacherOut((await attachLists(pool, rows))[0]) : null);
+  }));
+
+  // Policy: editing contact and logistics (phone, email, languages, mode, city, rate, days) is instant.
+  // Editing identity fields (name, qualification, experience, courses, bio) on an approved profile
+  // sends it back to "pending" for admin re-approval. A rejected application returns to "pending" on any edit.
+  r.put("/mine", auth, asyncHandler(async (req, res) => {
+    const { data: d, error } = parseTeacher(req.body);
+    if (error) return res.status(400).json({ message: error });
+
+    const result = await withTransaction(pool, async (conn) => {
+      const [found] = await conn.execute("SELECT * FROM teacher_applications WHERE user_id = ? FOR UPDATE", [req.user.id]);
+      if (!found.length) return null;
+      const [current] = await attachLists(conn, found);
+
+      const changed = changedSensitiveFields(current, d);
+      let status = current.status, reason = current.rejection_reason, requiresReview = false;
+      if (current.status === "rejected") { status = "pending"; reason = null; }
+      else if (current.status === "approved" && changed.length) { status = "pending"; reason = null; requiresReview = true; }
+
+      await conn.execute(
+        `UPDATE teacher_applications SET full_name = ?, email = ?, phone = ?, mode = ?, city = ?, qualification = ?,
+         experience = ?, rate = ?, languages = ?, bio = ?, status = ?, rejection_reason = ? WHERE id = ?`,
+        [d.fullName, d.email, d.phone, d.mode, d.city, d.qualification, d.experience, d.rate, d.languages, d.bio, status, reason, current.id]);
+      await saveLists(conn, current.id, d.courses, d.availability);
+      if (requiresReview) await conn.execute("UPDATE users SET role = 'student' WHERE id = ? AND role = 'teacher'", [req.user.id]);
+      return { id: current.id, requiresReview, changed };
+    });
+    if (!result) return res.status(404).json({ message: "You have not applied to teach yet." });
+
+    const [rows] = await pool.execute("SELECT * FROM teacher_applications WHERE id = ?", [result.id]);
+    res.json({ ...teacherOut((await attachLists(pool, rows))[0]), requiresReview: result.requiresReview, changedFields: result.changed });
+  }));
+
+  // ----- public tutor discovery (approved teachers only) -----
+  r.get("/", asyncHandler(async (req, res) => {
+    const paging = parsePaging(req.query, { defaultLimit: 12, maxLimit: 50 });
+    if (paging.error) return res.status(400).json({ message: paging.error });
+
+    const where = ["t.status = 'approved'"], params = [];
+    const q = clean(req.query.q, 100), subject = clean(req.query.subject, 100);
+    const city = clean(req.query.city, 100), mode = clean(req.query.mode, 10);
+    // a course matches when it starts with the text, or any word in it does ("science" finds "Computer Science")
+    const courseMatch = "EXISTS (SELECT 1 FROM teacher_courses c WHERE c.teacher_id = t.id AND (c.name LIKE ? OR c.name LIKE ?))";
+    if (q) {
+      const contains = `%${likeEsc(q)}%`;
+      where.push(`(t.full_name LIKE ? OR t.bio LIKE ? OR ${courseMatch})`);
+      params.push(contains, contains, `${likeEsc(q)}%`, `% ${likeEsc(q)}%`);
+    }
+    if (subject) { where.push(courseMatch); params.push(`${likeEsc(subject)}%`, `% ${likeEsc(subject)}%`); }
+    if (city) { where.push("t.city LIKE ?"); params.push(`%${likeEsc(city)}%`); }
+    if (mode) {
+      if (!MODES.includes(mode)) return res.status(400).json({ message: "Mode must be online, offline or both." });
+      if (mode === "both") where.push("t.mode = 'both'");
+      else { where.push("t.mode IN (?, 'both')"); params.push(mode); }
+    }
+    if (req.query.maxRate !== undefined && req.query.maxRate !== "") {
+      const max = Number(req.query.maxRate);
+      if (!Number.isFinite(max) || max < 0) return res.status(400).json({ message: "Max rate must be a positive number." });
+      where.push("t.rate IS NOT NULL AND t.rate <= ?"); params.push(max);
+    }
+
+    const clause = where.join(" AND ");
+    const [[{ total }]] = await pool.execute(`SELECT COUNT(*) AS total FROM teacher_applications t WHERE ${clause}`, params);
+    // limit/offset are validated integers, so they are safe to place in the SQL text
+    const [rows] = await pool.execute(
+      `SELECT t.id, t.full_name, t.mode, t.city, t.qualification, t.experience, t.rate, t.languages, t.bio
+       FROM teacher_applications t WHERE ${clause}
+       ORDER BY t.created_at DESC, t.id DESC LIMIT ${paging.limit} OFFSET ${paging.offset}`, params);
+    const items = (await attachLists(pool, rows)).map(publicTeacher);
+    res.json(pageOut(items, total, paging));
+  }));
+
+  r.get("/:id", optionalAuth, asyncHandler(async (req, res) => {
+    const id = toId(req.params.id);
+    if (!id) return res.status(400).json({ message: "Invalid tutor id." });
+    const [rows] = await pool.execute("SELECT * FROM teacher_applications WHERE id = ? AND status = 'approved'", [id]);
+    if (!rows.length) return res.status(404).json({ message: "Tutor not found." });
+    const [t] = await attachLists(pool, rows);
+    res.json({ ...publicTeacher(t), isOwn: !!req.userId && t.user_id === req.userId });
+  }));
+
+  return r;
+};
