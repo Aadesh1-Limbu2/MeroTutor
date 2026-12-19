@@ -19,10 +19,15 @@ export async function api(path, { method = "GET", body, token } = {}) {
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const err = new Error(data?.message || (res.status >= 500
-      ? "The server is not responding. Start MySQL and the backend, then try again."
+    const err = new Error(data?.message || (res.status >= 500 || res.status === 404
+      ? "Cannot reach the backend API. Make sure the backend server is running and VITE_API_URL is configured."
       : "Something went wrong."));
     err.status = res.status;
+    throw err;
+  }
+  if (res.status !== 204 && data === null) {
+    const err = new Error("Backend API is not reachable (received non-JSON response). Configure VITE_API_URL to point to your backend server.");
+    err.status = 0;
     throw err;
   }
   return data;

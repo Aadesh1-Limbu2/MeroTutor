@@ -98,10 +98,11 @@ export default function Tutors() {
   }, [query]);
 
   // a page number that no longer exists (for example after filters changed elsewhere) falls back to the last page
-  const { data } = state;
+  const data = state.data || { items: [], total: 0, totalPages: 1 };
+  const items = Array.isArray(data.items) ? data.items : [];
   useEffect(() => {
-    if (!state.loading && !state.error && data.items.length === 0 && data.total > 0 && page > data.totalPages) setPage(data.totalPages);
-  }, [state.loading, state.error, data, page, setPage]);
+    if (!state.loading && !state.error && items.length === 0 && data.total > 0 && page > data.totalPages) setPage(data.totalPages);
+  }, [state.loading, state.error, items.length, data.total, data.totalPages, page, setPage]);
 
   return (
     <>
