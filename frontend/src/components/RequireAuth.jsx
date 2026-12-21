@@ -4,9 +4,9 @@ import { useAuth } from "../AuthContext.jsx";
 // Wraps pages that need a signed-in user. Shows the right thing for every state:
 // loading, "server unreachable" (token kept, retry), or "please sign in".
 export default function RequireAuth({ from, title, message, children }) {
-  const { user, token, loading, authError, retry } = useAuth();
+  const { user, loading, authError, retry } = useAuth();
   if (loading) return <div className="container section">Loading...</div>;
-  if (!user && token && authError)
+  if (!user && authError)
     return (
       <div className="container narrow section">
         <div className="panel center-panel">

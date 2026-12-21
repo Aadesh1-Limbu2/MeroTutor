@@ -46,7 +46,7 @@ function ChangePassword() {
     e.preventDefault();
     if (busy) return;
     setMsg({ type: "", text: "" });
-    if (f.newPassword.length < 6) return setMsg({ type: "error", text: "New password must be at least 6 characters." });
+    if (f.newPassword.length < 8) return setMsg({ type: "error", text: "New password must be at least 8 characters (12+ recommended)." });
     if (f.newPassword !== f.confirm) return setMsg({ type: "error", text: "The new passwords do not match." });
     setBusy(true);
     try {
@@ -62,7 +62,7 @@ function ChangePassword() {
     <form className="form" onSubmit={submit}>
       <label>Current password<input type="password" autoComplete="current-password" value={f.currentPassword} onChange={set("currentPassword")} required /></label>
       <div className="two">
-        <label>New password<input type="password" autoComplete="new-password" value={f.newPassword} onChange={set("newPassword")} minLength={6} maxLength={72} required /></label>
+        <label>New password<input type="password" autoComplete="new-password" value={f.newPassword} onChange={set("newPassword")} minLength={8} maxLength={72} required /></label>
         <label>Confirm new password<input type="password" autoComplete="new-password" value={f.confirm} onChange={set("confirm")} required /></label>
       </div>
       {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}

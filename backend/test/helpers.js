@@ -35,8 +35,8 @@ async function startTestApp(name, envOverrides = {}) {
     let json = null; try { json = await res.json(); } catch { /* empty body */ }
     return { status: res.status, body: json, headers: res.headers };
   }
-  const signup = async (name, email, password = "secret1") => (await call("POST", "/auth/signup", { body: { name, email, password } })).body;
-  const signin = async (email, password = "secret1") => (await call("POST", "/auth/signin", { body: { email, password } })).body;
+  const signup = async (name, email, password = "secret12") => (await call("POST", "/auth/signup", { body: { name, email, password } })).body;
+  const signin = async (email, password = "secret12") => (await call("POST", "/auth/signin", { body: { email, password } })).body;
   const makeAdmin = (email) => pool.execute("UPDATE users SET role = 'admin' WHERE email = ?", [email]);
   const teacherBody = (o = {}) => ({
     fullName: "Bob Teacher", email: "bob@t.com", phone: "9811111111", courses: ["Mathematics", "Physics"], mode: "both",

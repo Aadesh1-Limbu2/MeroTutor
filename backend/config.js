@@ -28,8 +28,10 @@ function loadConfig(env = process.env) {
   const windowMs = toInt(env.RATE_LIMIT_WINDOW_MIN, 15) * 60 * 1000;
   return {
     nodeEnv,
+    isProd: nodeEnv === "production",
     port: toInt(env.PORT, 5000),
     jwtSecret,
+    jwtExpiresIn: (env.JWT_EXPIRES_IN || "7d").trim() || "7d",
     frontendOrigins,
     trustProxy: env.TRUST_PROXY ? (Number.isNaN(Number(env.TRUST_PROXY)) ? env.TRUST_PROXY : Number(env.TRUST_PROXY)) : false,
     rateLimit: {

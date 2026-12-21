@@ -42,8 +42,8 @@ export default function AuthPage({ mode }) {
           <form onSubmit={submit} className="form">
             {isSignup && <label>Full name<input value={form.name} onChange={set("name")} required /></label>}
             <label>Email<input type="email" value={form.email} onChange={set("email")} required /></label>
-            <label>Password<input type="password" value={form.password} onChange={set("password")} minLength={6} required />
-              {isSignup && <small>At least 6 characters.</small>}
+            <label>Password<input type="password" value={form.password} onChange={set("password")} minLength={isSignup ? 8 : undefined} maxLength={isSignup ? 72 : undefined} required />
+              {isSignup && <small>At least 8 characters (12+ recommended, max 72).</small>}
             </label>
             {error && <p className="alert error">{error}</p>}
             <button className="btn btn-lg full" disabled={busy}>{busy ? "Please wait..." : isSignup ? "Create account" : "Sign in"}</button>

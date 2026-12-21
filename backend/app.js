@@ -14,14 +14,16 @@ function createApp({ config, pool }) {
   // Only the configured frontend origin(s) may call the API from a browser.
   app.use(cors({
     origin: (origin, cb) => cb(null, !origin || config.frontendOrigins.includes(origin)),
+    credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
   }));
   app.use(express.json({ limit: "100kb" }));
 
   const limiters = createLimiters(config);
-  const { sign, auth, optionalAuth, requireAdmin } = createAuth({ pool, config });
-  const ctx = { pool, config, limiters, sign, auth, optionalAuth, requireAdmin };
+  const { sign, setAuthCookies, clearAuthCookies, csrfProtect, auth, optionalAuth, requireAdmin } = createAuth({ pool, config });
+  app.use("/api", csrfProtect);
+  const ctx = { pool, config, limiters, sign, setAuthCookies, clearAuthCookies, auth, optionalAuth, requireAdmin };
 
   app.get("/api/health", async (_req, res) => {
     try {

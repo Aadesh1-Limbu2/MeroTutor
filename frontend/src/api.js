@@ -1,14 +1,25 @@
 // Small fetch wrapper. Errors carry `status` (0 = could not reach the server) so callers can react properly.
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function getCsrfToken() {
+  if (typeof document === "undefined") return "";
+  const match = document.cookie.match(/(?:^|;\s*)mt_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
 
 export async function api(path, { method = "GET", body, token } = {}) {
+  const csrf = MUTATING.has(method.toUpperCase()) ? getCsrfToken() : "";
+  const authHeader = token && token !== "cookie" ? { Authorization: `Bearer ${token}` } : {};
   let res;
   try {
     res = await fetch(`${API_BASE}/api${path}`, {
       method,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...authHeader,
+        ...(csrf ? { "X-CSRF-Token": csrf } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     });

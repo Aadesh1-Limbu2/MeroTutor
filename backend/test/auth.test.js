@@ -8,9 +8,10 @@ describe("auth, profile and password", () => {
   after(async () => { await t.close(); });
 
   it("validates signup input", async () => {
-    assert.equal((await t.call("POST", "/auth/signup", { body: { name: "A", email: "bad", password: "secret1" } })).status, 400);
+    assert.equal((await t.call("POST", "/auth/signup", { body: { name: "A", email: "bad", password: "secret12" } })).status, 400);
     assert.equal((await t.call("POST", "/auth/signup", { body: { name: "A", email: "a@a.com", password: "123" } })).status, 400);
-    assert.equal((await t.call("POST", "/auth/signup", { body: { name: "", email: "a@a.com", password: "secret1" } })).status, 400);
+    assert.equal((await t.call("POST", "/auth/signup", { body: { name: "A", email: "a@a.com", password: "1234567" } })).status, 400);
+    assert.equal((await t.call("POST", "/auth/signup", { body: { name: "", email: "a@a.com", password: "secret12" } })).status, 400);
     assert.equal((await t.call("POST", "/auth/signup", { body: { name: "A", email: "a@a.com", password: "x".repeat(73) } })).status, 400);
   });
 
@@ -18,13 +19,13 @@ describe("auth, profile and password", () => {
     const alice = await t.signup("Alice", "alice@s.com");
     assert.equal(alice.user.role, "student");
     assert.ok(alice.token);
-    assert.equal((await t.call("POST", "/auth/signup", { body: { name: "A", email: "ALICE@s.com", password: "secret1" } })).status, 409);
+    assert.equal((await t.call("POST", "/auth/signup", { body: { name: "A", email: "ALICE@s.com", password: "secret12" } })).status, 409);
   });
 
   it("signs in only with the right password", async () => {
     assert.equal((await t.call("POST", "/auth/signin", { body: { email: "alice@s.com", password: "nope" } })).status, 401);
-    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "nobody@s.com", password: "secret1" } })).status, 401);
-    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "alice@s.com", password: "secret1" } })).status, 200);
+    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "nobody@s.com", password: "secret12" } })).status, 401);
+    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "alice@s.com", password: "secret12" } })).status, 200);
   });
 
   it("rejects missing, garbage and tampered tokens", async () => {
@@ -57,10 +58,10 @@ describe("auth, profile and password", () => {
   it("validates password changes", async () => {
     const { token } = await t.signin("alice@s.com");
     const put = (body) => t.call("PUT", "/me/password", { token, body });
-    assert.equal((await t.call("PUT", "/me/password", { body: { currentPassword: "secret1", newPassword: "newpass1" } })).status, 401);
-    assert.equal((await put({ currentPassword: "wrong", newPassword: "newpass1" })).status, 400);
-    assert.equal((await put({ currentPassword: "secret1", newPassword: "abc" })).status, 400);
-    assert.equal((await put({ currentPassword: "secret1", newPassword: "secret1" })).status, 400);
+    assert.equal((await t.call("PUT", "/me/password", { body: { currentPassword: "secret12", newPassword: "newpass12" } })).status, 401);
+    assert.equal((await put({ currentPassword: "wrong", newPassword: "newpass12" })).status, 400);
+    assert.equal((await put({ currentPassword: "secret12", newPassword: "1234567" })).status, 400);
+    assert.equal((await put({ currentPassword: "secret12", newPassword: "secret12" })).status, 400);
     assert.equal((await put({})).status, 400);
   });
 
@@ -69,15 +70,15 @@ describe("auth, profile and password", () => {
     const laptop = await t.signin("alice@s.com");          // device 2
     assert.equal((await t.call("GET", "/me", { token: phone.token })).status, 200);
 
-    const r = await t.call("PUT", "/me/password", { token: laptop.token, body: { currentPassword: "secret1", newPassword: "newpass1" } });
+    const r = await t.call("PUT", "/me/password", { token: laptop.token, body: { currentPassword: "secret12", newPassword: "newpass12" } });
     assert.equal(r.status, 200);
     assert.ok(r.body.token, "a fresh token is returned");
 
     assert.equal((await t.call("GET", "/me", { token: phone.token })).status, 401, "old token on the other device is dead");
     assert.equal((await t.call("GET", "/me", { token: laptop.token })).status, 401, "old token of this device is dead too");
     assert.equal((await t.call("GET", "/me", { token: r.body.token })).status, 200, "fresh token works");
-    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "alice@s.com", password: "secret1" } })).status, 401);
-    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "alice@s.com", password: "newpass1" } })).status, 200);
+    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "alice@s.com", password: "secret12" } })).status, 401);
+    assert.equal((await t.call("POST", "/auth/signin", { body: { email: "alice@s.com", password: "newpass12" } })).status, 200);
   });
 
   it("returns clean errors for bad JSON and unknown routes", async () => {
