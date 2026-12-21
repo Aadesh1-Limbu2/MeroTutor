@@ -4,18 +4,20 @@ const { asyncHandler } = require("../middleware/errors");
 const { clean, validatePassword } = require("../lib/utils");
 const { userOut } = require("../lib/mappers");
 
+const USER_COLS = "id, name, email, role, phone, city, bio, email_updates, class_reminders";
+
 module.exports = ({ pool, auth, sign, setAuthCookies }) => {
   const r = express.Router();
   r.use(auth);
 
   r.get("/", asyncHandler(async (req, res) => {
-    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    const [rows] = await pool.execute(`SELECT ${USER_COLS} FROM users WHERE id = ?`, [req.user.id]);
     if (!rows.length) return res.status(404).json({ message: "User not found." });
     res.json(userOut(rows[0]));
   }));
 
   r.put("/", asyncHandler(async (req, res) => {
-    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    const [rows] = await pool.execute(`SELECT ${USER_COLS} FROM users WHERE id = ?`, [req.user.id]);
     if (!rows.length) return res.status(404).json({ message: "User not found." });
     const cur = rows[0], b = req.body;
     const name = typeof b.name === "string" ? clean(b.name, 100) : cur.name;
@@ -27,7 +29,7 @@ module.exports = ({ pool, auth, sign, setAuthCookies }) => {
       typeof b.bio === "string" ? clean(b.bio, 2000) : cur.bio,
       req.user.id,
     ]);
-    const [updated] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    const [updated] = await pool.execute(`SELECT ${USER_COLS} FROM users WHERE id = ?`, [req.user.id]);
     res.json(userOut(updated[0]));
   }));
 
@@ -36,12 +38,18 @@ module.exports = ({ pool, auth, sign, setAuthCookies }) => {
     const { emailUpdates, classReminders } = req.body;
     if ((emailUpdates !== undefined && typeof emailUpdates !== "boolean") || (classReminders !== undefined && typeof classReminders !== "boolean"))
       return res.status(400).json({ message: "Preferences must be true or false." });
-    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
-    const cur = rows[0];
+    let nextEmail = emailUpdates;
+    let nextReminders = classReminders;
+    if (nextEmail === undefined || nextReminders === undefined) {
+      const [rows] = await pool.execute("SELECT email_updates, class_reminders FROM users WHERE id = ?", [req.user.id]);
+      const cur = rows[0];
+      nextEmail = nextEmail ?? !!cur.email_updates;
+      nextReminders = nextReminders ?? !!cur.class_reminders;
+    }
     await pool.execute("UPDATE users SET email_updates = ?, class_reminders = ? WHERE id = ?", [
-      emailUpdates ?? !!cur.email_updates ? 1 : 0, classReminders ?? !!cur.class_reminders ? 1 : 0, req.user.id,
+      nextEmail ? 1 : 0, nextReminders ? 1 : 0, req.user.id,
     ]);
-    const [updated] = await pool.execute("SELECT * FROM users WHERE id = ?", [req.user.id]);
+    const [updated] = await pool.execute(`SELECT ${USER_COLS} FROM users WHERE id = ?`, [req.user.id]);
     res.json(userOut(updated[0]));
   }));
 

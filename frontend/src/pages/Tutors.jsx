@@ -143,7 +143,18 @@ export default function Tutors() {
             </button>
           </div>
         )}
-        {state.loading && !state.error && <p className="muted">Searching...</p>}
+        {state.loading && !state.error && (
+          <div className="skeleton-grid" aria-busy="true" aria-label="Searching tutors">
+            {[1, 2, 3].map((n) => (
+              <div className="skeleton-card" key={n}>
+                <div className="skeleton-line w-60" />
+                <div className="skeleton-line w-40" />
+                <div className="skeleton-line w-90" />
+                <div className="skeleton-line w-60" />
+              </div>
+            ))}
+          </div>
+        )}
 
         {!state.loading && !state.error && state.data.total === 0 && (
           <div className="panel center-panel">

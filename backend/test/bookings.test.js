@@ -27,11 +27,13 @@ describe("bookings", () => {
     assert.equal((await post(alice.token, bk({ teacherId: erin.appId, subject: "English", mode: "offline" }))).status, 400, "online-only tutor");
     const pending = await t.makeTeacher(admin, "Pending P", "p@t.com", {}, false);
     assert.equal((await post(alice.token, bk({ teacherId: pending.appId }))).status, 404, "unapproved tutor");
+    assert.equal((await post(alice.token, bk({ preferredDays: ["Tue"] }))).status, 400, "unavailable day rejected");
   });
 
   it("creates a pending request (subject match ignores case, invalid days are dropped)", async () => {
     const r = await t.call("POST", "/bookings", { token: alice.token, body: bk({ subject: "mathematics" }) });
     assert.equal(r.status, 200);
+    assert.match(r.body.message, /Bob Teacher/);
     const mine = (await t.call("GET", "/bookings/mine", { token: alice.token })).body;
     assert.equal(mine.sent.length, 1);
     assert.equal(mine.sent[0].subject, "Mathematics");
@@ -43,7 +45,8 @@ describe("bookings", () => {
 
   it("scopes the pending-duplicate check by student, tutor AND subject", async () => {
     assert.equal((await t.call("POST", "/bookings", { token: alice.token, body: bk() })).status, 409, "same subject");
-    assert.equal((await t.call("POST", "/bookings", { token: alice.token, body: bk({ subject: "Physics" }) })).status, 200, "different subject is allowed");
+    assert.equal((await t.call("POST", "/bookings", { token: alice.token, body: bk({ preferredDays: ["Mon"], preferredTime: "5 pm", subject: "Physics" }) })).status, 409, "conflicting day and time");
+    assert.equal((await t.call("POST", "/bookings", { token: alice.token, body: bk({ subject: "Physics", preferredTime: "6 PM" }) })).status, 200, "different subject and non-conflicting time is allowed");
     assert.equal((await t.call("POST", "/bookings", { token: dave.token, body: bk() })).status, 200, "other student is allowed");
   });
 
@@ -91,6 +94,13 @@ describe("bookings", () => {
   });
 
   it("allows a new request once the earlier one is no longer pending", async () => {
-    assert.equal((await t.call("POST", "/bookings", { token: alice.token, body: bk({ subject: "Physics" }) })).status, 200);
+    assert.equal((await t.call("POST", "/bookings", { token: alice.token, body: bk({ subject: "Physics", preferredTime: "7 PM" }) })).status, 200);
+  });
+
+  it("blocks admin from mutating another user's booking", async () => {
+    const received = (await t.call("GET", "/bookings/mine", { token: bob.token })).body.received;
+    const open = received.find((x) => x.status === "pending");
+    assert.equal((await t.call("PATCH", `/bookings/${open.id}`, { token: admin.token, body: { action: "accept" } })).status, 403);
+    assert.equal((await t.call("PATCH", `/bookings/${open.id}`, { token: admin.token, body: { action: "cancel" } })).status, 403);
   });
 });

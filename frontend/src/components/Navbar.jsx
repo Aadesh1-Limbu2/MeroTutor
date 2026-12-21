@@ -1,12 +1,22 @@
-import { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
 import Icon from "./Icons.jsx";
+import ConfirmDialog from "./ConfirmDialog.jsx";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const { user } = useAuth();
+  const [confirmOut, setConfirmOut] = useState(false);
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const close = () => setOpen(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
     <header className="nav">
@@ -18,22 +28,27 @@ export default function Navbar() {
             <span className="brand-sub">Learn • Teach • Grow</span>
           </span>
         </Link>
-        <button className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
+        <button type="button" className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
           {open ? "Close" : "Menu"}
         </button>
-        <nav className={`nav-links ${open ? "open" : ""}`}>
+        <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation">
           <NavLink to="/" end onClick={close}>Home</NavLink>
           <NavLink to="/tutors" onClick={close}>Find Tutors</NavLink>
+          {(!user || user.role === "student") && <NavLink to="/become-teacher" onClick={close}>Teach</NavLink>}
+          {user && <NavLink to="/profile" onClick={close}>Dashboard</NavLink>}
           <NavLink to="/help" onClick={close}>Help</NavLink>
-          <NavLink to="/settings" onClick={close}>Settings</NavLink>
+          {user && <NavLink to="/settings" onClick={close}>Settings</NavLink>}
           {user?.role === "admin" && <NavLink to="/admin" onClick={close}>Admin</NavLink>}
           <div className="nav-cta">
             {user ? (
-              <Link to="/profile" className="avatar-link" onClick={close} title="Open your profile" aria-label={`Open profile of ${user.name}`}>
-                <span className="avatar sm">{user.name?.[0]?.toUpperCase()}</span>
-                <span>{user.name.split(" ")[0]}</span>
-                {user.role && <span className="role-pill">{user.role}</span>}
-              </Link>
+              <>
+                <Link to="/profile" className="avatar-link" onClick={close} title="Open your profile" aria-label={`Open profile of ${user.name}`}>
+                  <span className="avatar sm">{user.name?.[0]?.toUpperCase()}</span>
+                  <span>{user.name.split(" ")[0]}</span>
+                  {user.role && <span className="role-pill">{user.role}</span>}
+                </Link>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { close(); setConfirmOut(true); }}>Sign out</button>
+              </>
             ) : (
               <>
                 <Link className="btn btn-ghost btn-sm" to="/signin" onClick={close}>Sign in</Link>
@@ -43,6 +58,15 @@ export default function Navbar() {
           </div>
         </nav>
       </div>
+      <ConfirmDialog
+        open={confirmOut}
+        title="Sign out of MeroTutor?"
+        message="You will need to sign in again to manage your bookings or profile."
+        confirmLabel="Sign out"
+        cancelLabel="Stay signed in"
+        onCancel={() => setConfirmOut(false)}
+        onConfirm={() => { setConfirmOut(false); signOut(); navigate("/"); }}
+      />
     </header>
   );
 }

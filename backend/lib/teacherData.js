@@ -21,8 +21,12 @@ async function attachLists(db, rows) {
 async function saveLists(conn, teacherId, courses, availability) {
   await conn.execute("DELETE FROM teacher_courses WHERE teacher_id = ?", [teacherId]);
   await conn.execute("DELETE FROM teacher_availability WHERE teacher_id = ?", [teacherId]);
-  for (const name of courses) await conn.execute("INSERT INTO teacher_courses (teacher_id, name) VALUES (?, ?)", [teacherId, name]);
-  for (const day of availability) await conn.execute("INSERT INTO teacher_availability (teacher_id, day) VALUES (?, ?)", [teacherId, day]);
+  if (courses.length) {
+    await conn.query("INSERT INTO teacher_courses (teacher_id, name) VALUES ?", [courses.map((name) => [teacherId, name])]);
+  }
+  if (availability.length) {
+    await conn.query("INSERT INTO teacher_availability (teacher_id, day) VALUES ?", [availability.map((day) => [teacherId, day])]);
+  }
 }
 
 // Validates a teacher application / profile edit body.

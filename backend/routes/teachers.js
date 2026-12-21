@@ -111,7 +111,7 @@ module.exports = ({ pool, auth, optionalAuth }) => {
   r.get("/:id", optionalAuth, asyncHandler(async (req, res) => {
     const id = toId(req.params.id);
     if (!id) return res.status(400).json({ message: "Invalid tutor id." });
-    const [rows] = await pool.execute("SELECT * FROM teacher_applications WHERE id = ? AND status = 'approved'", [id]);
+    const [rows] = await pool.execute("SELECT id, user_id, full_name, mode, city, qualification, experience, rate, languages, bio FROM teacher_applications WHERE id = ? AND status = 'approved'", [id]);
     if (!rows.length) return res.status(404).json({ message: "Tutor not found." });
     const [t] = await attachLists(pool, rows);
     res.json({ ...publicTeacher(t), isOwn: !!req.userId && t.user_id === req.userId });

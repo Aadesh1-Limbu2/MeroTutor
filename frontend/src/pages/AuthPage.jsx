@@ -10,6 +10,7 @@ export default function AuthPage({ mode }) {
   const location = useLocation();
   const from = location.state?.from || "/profile";
   const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -40,9 +41,15 @@ export default function AuthPage({ mode }) {
         <div className="auth-form">
           <h1>{isSignup ? "Create your account" : "Sign in"}</h1>
           <form onSubmit={submit} className="form">
-            {isSignup && <label>Full name<input value={form.name} onChange={set("name")} required /></label>}
-            <label>Email<input type="email" value={form.email} onChange={set("email")} required /></label>
-            <label>Password<input type="password" value={form.password} onChange={set("password")} minLength={isSignup ? 8 : undefined} maxLength={isSignup ? 72 : undefined} required />
+            {isSignup && <label>Full name<span className="req" aria-hidden="true">*</span><input value={form.name} onChange={set("name")} placeholder="e.g. Aadesh Limbu" required /></label>}
+            <label>Email<span className="req" aria-hidden="true">*</span><input type="email" value={form.email} onChange={set("email")} placeholder="you@example.com" required /></label>
+            <label>Password<span className="req" aria-hidden="true">*</span>
+              <div className="pw-wrap">
+                <input type={showPw ? "text" : "password"} value={form.password} onChange={set("password")} minLength={isSignup ? 8 : undefined} maxLength={isSignup ? 72 : undefined} required />
+                <button type="button" className="pw-toggle" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Hide password" : "Show password"} aria-pressed={showPw}>
+                  {showPw ? "Hide" : "Show"}
+                </button>
+              </div>
               {isSignup && <small>At least 8 characters (12+ recommended, max 72).</small>}
             </label>
             {error && <p className="alert error">{error}</p>}

@@ -47,13 +47,28 @@ function Applications({ token }) {
   return (
     <>
       <p className="muted">Approve applications to make teachers visible in Find Tutors.</p>
+      <div className="stats-grid" aria-label="Applications summary">
+        <div className="stat-card"><b>{data.total}</b><small>{tab ? `${tab[0].toUpperCase()}${tab.slice(1)} Applications` : "Total Applications"}</small></div>
+        <div className="stat-card"><b>{data.items.length}</b><small>Shown on Page {page}</small></div>
+      </div>
       <div className="tabs" role="tablist">
         {STATUS_TABS.map(([v, l]) => (
           <button key={l} role="tab" aria-selected={tab === v} className={`tab ${tab === v ? "on" : ""}`} onClick={() => changeTab(v)}>{l}</button>
         ))}
       </div>
       {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
-      {fetching && <p className="muted">Loading...</p>}
+      {msg.type === "error" && <p><button type="button" className="btn btn-ghost btn-sm" onClick={load}>Try again</button></p>}
+      {fetching && (
+        <div className="skeleton-grid" aria-busy="true" aria-label="Loading applications">
+          {[1, 2].map((n) => (
+            <div className="skeleton-card" key={n}>
+              <div className="skeleton-line w-60" />
+              <div className="skeleton-line w-40" />
+              <div className="skeleton-line w-90" />
+            </div>
+          ))}
+        </div>
+      )}
       {!fetching && data.items.length === 0 && <div className="panel center-panel"><p className="muted">No applications here.</p></div>}
       {data.items.map((a) => (
         <article className="panel app-card" key={a.id}>

@@ -27,7 +27,11 @@ module.exports = ({ pool, limiters, sign, setAuthCookies, clearAuthCookies }) =>
       if (e.code === "ER_DUP_ENTRY") return res.status(409).json({ message: "This email is already registered." });
       throw e;
     }
-    const [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [insertId]);
+    const [rows] = await pool.execute(
+      "SELECT id, name, email, role, phone, city, bio, email_updates, class_reminders, token_version FROM users WHERE email = ?",
+      [email],
+    );
+    // Note: insertId already returned above; select without password hash.
     const token = sign(insertId, rows[0].token_version);
     setAuthCookies(res, token);
     res.json({ token, user: userOut(rows[0]) });
@@ -36,7 +40,10 @@ module.exports = ({ pool, limiters, sign, setAuthCookies, clearAuthCookies }) =>
   r.post("/signin", limiters.signin, asyncHandler(async (req, res) => {
     const email = clean(req.body.email, 150).toLowerCase();
     const password = typeof req.body.password === "string" ? req.body.password : "";
-    const [rows] = await pool.execute("SELECT * FROM users WHERE email = ?", [email]);
+    const [rows] = await pool.execute(
+      "SELECT id, name, email, password, role, phone, city, bio, email_updates, class_reminders, token_version FROM users WHERE email = ?",
+      [email],
+    );
     const user = rows[0];
     if (!user || !(await bcrypt.compare(password, user.password)))
       return res.status(401).json({ message: "Wrong email or password." });

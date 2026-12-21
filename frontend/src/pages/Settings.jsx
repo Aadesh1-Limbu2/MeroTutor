@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
 import { api } from "../api.js";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 
 function Toggle({ label, hint, checked, onChange, disabled }) {
   return (
@@ -38,6 +39,7 @@ function Notifications() {
 function ChangePassword() {
   const { token, replaceToken } = useAuth();
   const [f, setF] = useState({ currentPassword: "", newPassword: "", confirm: "" });
+  const [showPw, setShowPw] = useState(false);
   const [msg, setMsg] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -60,10 +62,17 @@ function ChangePassword() {
 
   return (
     <form className="form" onSubmit={submit}>
-      <label>Current password<input type="password" autoComplete="current-password" value={f.currentPassword} onChange={set("currentPassword")} required /></label>
+      <label>Current password
+        <div className="pw-wrap">
+          <input type={showPw ? "text" : "password"} autoComplete="current-password" value={f.currentPassword} onChange={set("currentPassword")} required />
+          <button type="button" className="pw-toggle" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Hide passwords" : "Show passwords"} aria-pressed={showPw}>
+            {showPw ? "Hide" : "Show"}
+          </button>
+        </div>
+      </label>
       <div className="two">
-        <label>New password<input type="password" autoComplete="new-password" value={f.newPassword} onChange={set("newPassword")} minLength={8} maxLength={72} required /></label>
-        <label>Confirm new password<input type="password" autoComplete="new-password" value={f.confirm} onChange={set("confirm")} required /></label>
+        <label>New password<input type={showPw ? "text" : "password"} autoComplete="new-password" value={f.newPassword} onChange={set("newPassword")} minLength={8} maxLength={72} required /></label>
+        <label>Confirm new password<input type={showPw ? "text" : "password"} autoComplete="new-password" value={f.confirm} onChange={set("confirm")} required /></label>
       </div>
       {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
       <div><button className="btn" disabled={busy}>{busy ? "Saving..." : "Change password"}</button></div>
@@ -74,6 +83,7 @@ function ChangePassword() {
 export default function Settings() {
   const { user, token, signOut } = useAuth();
   const nav = useNavigate();
+  const [confirmOut, setConfirmOut] = useState(false);
   const [teacher, setTeacher] = useState(null);
   const [teacherError, setTeacherError] = useState("");
 
@@ -91,10 +101,21 @@ export default function Settings() {
       <section className="panel">
         <h2>Account</h2>
         {user ? (
-          <div className="setting-row">
-            <div><b>{user.name}</b><small>{user.email}</small></div>
-            <button className="btn btn-ghost" onClick={() => { signOut(); nav("/"); }}>Sign out</button>
-          </div>
+          <>
+            <div className="setting-row">
+              <div><b>{user.name}</b><small>{user.email}</small></div>
+              <button type="button" className="btn btn-ghost" onClick={() => setConfirmOut(true)}>Sign out</button>
+            </div>
+            <ConfirmDialog
+              open={confirmOut}
+              title="Sign out of MeroTutor?"
+              message="You will need to sign in again to access your profile and bookings."
+              confirmLabel="Sign out"
+              cancelLabel="Stay signed in"
+              onCancel={() => setConfirmOut(false)}
+              onConfirm={() => { setConfirmOut(false); signOut(); nav("/"); }}
+            />
+          </>
         ) : (
           <div className="setting-row">
             <div><b>You are signed out</b><small>Sign in to use your profile and apply to teach.</small></div>

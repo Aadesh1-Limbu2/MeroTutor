@@ -62,6 +62,12 @@ async function setupDatabase({ host, user, password, database }, log = console.l
     // --- indexes that older databases do not have ---
     if (!(await hasIndex(conn, database, "teacher_applications", "idx_teacher_status")))
       await conn.query(`ALTER TABLE ${t("teacher_applications")} ADD INDEX idx_teacher_status (status, created_at)`);
+    if (!(await hasIndex(conn, database, "teacher_applications", "idx_teacher_status_mode_rate")))
+      await conn.query(`ALTER TABLE ${t("teacher_applications")} ADD INDEX idx_teacher_status_mode_rate (status, mode, rate)`);
+    if (!(await hasIndex(conn, database, "bookings", "idx_bookings_student_status_created")))
+      await conn.query(`ALTER TABLE ${t("bookings")} ADD INDEX idx_bookings_student_status_created (student_id, status, created_at)`);
+    if (!(await hasIndex(conn, database, "bookings", "idx_bookings_teacher_status_created")))
+      await conn.query(`ALTER TABLE ${t("bookings")} ADD INDEX idx_bookings_teacher_status_created (teacher_id, status, created_at)`);
     if (!(await hasIndex(conn, database, "support_messages", "idx_support_created")))
       await conn.query(`ALTER TABLE ${t("support_messages")} ADD INDEX idx_support_created (created_at)`);
   } finally {

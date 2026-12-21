@@ -48,8 +48,8 @@ export default function TutorDetail() {
     e.preventDefault();
     setMsg({ type: "", text: "" }); setBusy(true);
     try {
-      await api("/bookings", { method: "POST", token, body: { teacherId: t.id, ...form } });
-      setMsg({ type: "ok", text: "Request sent. The tutor will accept or decline it. Track it on your profile." });
+      const res = await api("/bookings", { method: "POST", token, body: { teacherId: t.id, ...form } });
+      setMsg({ type: "ok", text: res?.message || `Request sent to ${t.fullName} for ${form.subject}. Track it on your profile.` });
       setForm({ ...form, message: "" });
     } catch (err) { setMsg({ type: "error", text: err.message }); }
     finally { setBusy(false); }
@@ -108,11 +108,21 @@ export default function TutorDetail() {
               </label>
               <fieldset>
                 <legend>Preferred days</legend>
+                {t.availability.length > 0 && (
+                  <small className="muted" style={{ display: "block", marginBottom: ".35rem" }}>
+                    Tutor is available on: {t.availability.join(", ")}
+                  </small>
+                )}
                 <div className="days">
-                  {DAYS.map((d) => (
-                    <button type="button" key={d} className={`day ${form.preferredDays.includes(d) ? "on" : ""}`}
-                      onClick={() => toggleDay(d)} aria-pressed={form.preferredDays.includes(d)}>{d}</button>
-                  ))}
+                  {DAYS.map((d) => {
+                    const available = t.availability.length === 0 || t.availability.includes(d);
+                    return (
+                      <button type="button" key={d} className={`day ${form.preferredDays.includes(d) ? "on" : ""}`}
+                        disabled={!available}
+                        title={!available ? `${t.fullName} is not available on ${d}` : undefined}
+                        onClick={() => toggleDay(d)} aria-pressed={form.preferredDays.includes(d)}>{d}</button>
+                    );
+                  })}
                 </div>
               </fieldset>
               <label>Preferred time<input value={form.preferredTime} onChange={set("preferredTime")} placeholder="e.g. 5:00 PM to 6:00 PM" maxLength={50} /></label>

@@ -1,18 +1,19 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Routes, Route, Navigate, Link } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 import Icon from "./components/Icons.jsx";
 import Home from "./pages/Home.jsx";
-import BecomeTeacher from "./pages/BecomeTeacher.jsx";
-import Profile from "./pages/Profile.jsx";
-import Settings from "./pages/Settings.jsx";
 import Help from "./pages/Help.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import Tutors from "./pages/Tutors.jsx";
-import TutorDetail from "./pages/TutorDetail.jsx";
-import Admin from "./pages/Admin.jsx";
+
+const BecomeTeacher = lazy(() => import("./pages/BecomeTeacher.jsx"));
+const Profile = lazy(() => import("./pages/Profile.jsx"));
+const Settings = lazy(() => import("./pages/Settings.jsx"));
+const TutorDetail = lazy(() => import("./pages/TutorDetail.jsx"));
+const Admin = lazy(() => import("./pages/Admin.jsx"));
 
 export default function App() {
   const { authError, retry } = useAuth();
@@ -34,19 +35,21 @@ export default function App() {
         </div>
       )}
       <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/tutors" element={<Tutors />} />
-          <Route path="/tutors/:id" element={<TutorDetail />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/become-teacher" element={<BecomeTeacher />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/help" element={<Help />} />
-          <Route path="/signin" element={<AuthPage mode="signin" />} />
-          <Route path="/signup" element={<AuthPage mode="signup" />} />
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
+        <Suspense fallback={<div className="container section"><p className="muted">Loading page...</p></div>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/tutors" element={<Tutors />} />
+            <Route path="/tutors/:id" element={<TutorDetail />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/become-teacher" element={<BecomeTeacher />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/help" element={<Help />} />
+            <Route path="/signin" element={<AuthPage mode="signin" />} />
+            <Route path="/signup" element={<AuthPage mode="signup" />} />
+            <Route path="*" element={<Navigate to="/" />} />
+          </Routes>
+        </Suspense>
       </main>
       <footer className="footer">
         <div className="container footer-cols">

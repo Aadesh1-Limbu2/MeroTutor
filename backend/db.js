@@ -1,7 +1,16 @@
 const mysql = require("mysql2/promise");
 
 function createPool(db) {
-  return mysql.createPool({ ...db, waitForConnections: true, connectionLimit: 10 });
+  return mysql.createPool({
+    ...db,
+    waitForConnections: true,
+    connectionLimit: 10,
+    maxIdle: 10,
+    idleTimeout: 60000,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 0,
+    connectTimeout: 10000,
+  });
 }
 
 // Runs fn(connection) inside a transaction; rolls back on any error.

@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS teacher_applications (
   rejection_reason VARCHAR(500) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  INDEX idx_teacher_status (status, created_at)
+  INDEX idx_teacher_status (status, created_at),
+  INDEX idx_teacher_status_mode_rate (status, mode, rate)
 );
 
 -- one row per course a teacher offers (searchable and indexed instead of a JSON text column)
@@ -68,7 +69,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (teacher_id) REFERENCES teacher_applications(id) ON DELETE CASCADE,
   INDEX idx_bookings_student (student_id),
-  INDEX idx_bookings_teacher (teacher_id)
+  INDEX idx_bookings_teacher (teacher_id),
+  INDEX idx_bookings_student_status_created (student_id, status, created_at),
+  INDEX idx_bookings_teacher_status_created (teacher_id, status, created_at)
 );
 
 CREATE TABLE IF NOT EXISTS support_messages (

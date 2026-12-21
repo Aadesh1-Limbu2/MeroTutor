@@ -4,9 +4,12 @@ import { useAuth } from "../AuthContext.jsx";
 import { api } from "../api.js";
 import RequireAuth from "../components/RequireAuth.jsx";
 import TeacherForm from "../components/TeacherForm.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { MODE_LABEL } from "./Tutors.jsx";
 
-const when = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
+const when = (d) => (d ? new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+const STATUS_LABEL = { pending: "Pending", accepted: "Accepted", declined: "Declined", cancelled: "Cancelled" };
+const HISTORY_TABS = ["all", "pending", "accepted", "declined", "cancelled"];
 
 function BookingCard({ b, who, contact, children }) {
   return (
@@ -14,12 +17,15 @@ function BookingCard({ b, who, contact, children }) {
       <div className="app-head">
         <div>
           <h3>{who}</h3>
-          <small>{b.subject} · {MODE_LABEL[b.mode]} · sent {when(b.createdAt)}</small>
+          <small>{b.subject} · {MODE_LABEL[b.mode]} · {when(b.createdAt)}</small>
         </div>
-        <span className={`pill ${b.status}`}>{b.status}</span>
+        <span className={`pill ${b.status}`}>{STATUS_LABEL[b.status] || b.status}</span>
       </div>
       {(b.preferredDays.length > 0 || b.preferredTime) && (
-        <p className="muted small">Preferred: {b.preferredDays.join(", ")}{b.preferredDays.length && b.preferredTime ? " · " : ""}{b.preferredTime}</p>
+        <p className="muted small">
+          Schedule: {b.preferredDays.length ? b.preferredDays.join(", ") : "Flexible days"}
+          {b.preferredTime ? ` · ${b.preferredTime}` : ""}
+        </p>
       )}
       {b.message && <p className="quote">{b.message}</p>}
       {contact}
@@ -43,6 +49,8 @@ function Content() {
   const [bookings, setBookings] = useState(null);
   const [bMsg, setBMsg] = useState({ type: "", text: "" });
   const [busyId, setBusyId] = useState(null);
+  const [historyTab, setHistoryTab] = useState("all");
+  const [confirmAction, setConfirmAction] = useState(null); // { id, action, label }
 
   const loadTeacher = useCallback(() => {
     setTeacherState("loading"); setTeacherError("");
@@ -70,10 +78,10 @@ function Content() {
   };
 
   const act = async (id, action) => {
-    setBusyId(id); setBMsg({ type: "", text: "" });
+    setBusyId(id); setBMsg({ type: "", text: "" }); setConfirmAction(null);
     try {
-      await api(`/bookings/${id}`, { method: "PATCH", token, body: { action } });
-      setBMsg({ type: "ok", text: `Request ${{ accept: "accepted", decline: "declined", cancel: "cancelled" }[action]}.` });
+      const res = await api(`/bookings/${id}`, { method: "PATCH", token, body: { action } });
+      setBMsg({ type: "ok", text: res?.message || `Request ${{ accept: "accepted", decline: "declined", cancel: "cancelled" }[action]}.` });
     } catch (err) { setBMsg({ type: "error", text: err.message }); }
     finally { setBusyId(null); loadBookings(); }
   };
@@ -167,23 +175,96 @@ function Content() {
       <div className="panel">
         <h2>My bookings / requests</h2>
         {bMsg.text && <p className={`alert ${bMsg.type}`}>{bMsg.text}</p>}
-        {!bookings && !bMsg.text && <p className="muted">Loading...</p>}
+        {!bookings && !bMsg.text && (
+          <div className="skeleton-grid" aria-busy="true" aria-label="Loading bookings">
+            {[1, 2].map((n) => (
+              <div className="skeleton-card" key={n}>
+                <div className="skeleton-line w-60" />
+                <div className="skeleton-line w-40" />
+                <div className="skeleton-line w-90" />
+              </div>
+            ))}
+          </div>
+        )}
         {!bookings && bMsg.type === "error" && <button className="btn btn-ghost" onClick={loadBookings}>Try again</button>}
 
         {bookings && (
           <>
-            <h3 className="sub">Requests I sent</h3>
+            <div className="stats-grid" aria-label="Booking summary">
+              <div className="stat-card"><b>{bookings.sent.length}</b><small>Sent Requests</small></div>
+              <div className="stat-card"><b>{bookings.sent.filter((b) => b.status === "pending").length}</b><small>Pending</small></div>
+              <div className="stat-card"><b>{bookings.sent.filter((b) => b.status === "accepted").length}</b><small>Accepted</small></div>
+              {bookings.isTeacher && (
+                <div className="stat-card"><b>{bookings.received.filter((b) => b.status === "pending").length}</b><small>To Review (Tutor)</small></div>
+              )}
+            </div>
+
+            {bookings.sent.some((b) => b.status === "accepted" || b.status === "declined") && (
+              <div className="alert info" role="status">
+                <strong>Booking updates: </strong>
+                {bookings.sent
+                  .filter((b) => b.status === "accepted" || b.status === "declined")
+                  .slice(0, 3)
+                  .map((b) => `${b.subject} with ${b.teacher.fullName} was ${b.status}`)
+                  .join(" · ")}
+              </div>
+            )}
+
+            <ConfirmDialog
+              open={!!confirmAction}
+              title={confirmAction?.action === "cancel" ? "Cancel booking request?" : "Decline booking request?"}
+              message={confirmAction ? `Are you sure you want to ${confirmAction.action} ${confirmAction.label}?` : ""}
+              confirmLabel={confirmAction?.action === "cancel" ? "Yes, cancel request" : "Yes, decline request"}
+              cancelLabel="Keep request"
+              busy={!!confirmAction && busyId === confirmAction.id}
+              onCancel={() => setConfirmAction(null)}
+              onConfirm={() => act(confirmAction.id, confirmAction.action)}
+            />
+
+            <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: ".5rem" }}>
+              <h3 className="sub" style={{ margin: 0 }}>Requests I sent</h3>
+              {bookings.sent.length > 0 && (
+                <div className="row" role="tablist" aria-label="Filter booking history" style={{ gap: ".35rem", flexWrap: "wrap" }}>
+                  {HISTORY_TABS.map((tab) => {
+                    const count = tab === "all" ? bookings.sent.length : bookings.sent.filter((b) => b.status === tab).length;
+                    return (
+                      <button key={tab} type="button" role="tab" aria-selected={historyTab === tab}
+                        className={`tab ${historyTab === tab ? "on" : ""}`}
+                        onClick={() => setHistoryTab(tab)}>
+                        {tab === "all" ? "All" : STATUS_LABEL[tab]} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {bookings.sent.length === 0 && (
               <p className="muted">No requests yet. <Link to="/tutors">Find a tutor</Link> to send one.</p>
             )}
-            {bookings.sent.map((b) => (
+            {bookings.sent.length > 0 && bookings.sent.filter((b) => historyTab === "all" || b.status === historyTab).length === 0 && (
+              <p className="muted">No {historyTab} requests in your history.</p>
+            )}
+            {bookings.sent
+              .filter((b) => historyTab === "all" || b.status === historyTab)
+              .map((b) => (
               <BookingCard key={b.id} b={b}
                 who={b.teacher.listed ? <Link to={`/tutors/${b.teacher.id}`}>{b.teacher.fullName}</Link> : b.teacher.fullName}
-                contact={b.status === "accepted" && (
-                  <p className="alert ok">Accepted. Contact your tutor: {b.teacher.email}{b.teacher.phone ? ` · ${b.teacher.phone}` : ""}</p>
-                )}>
+                contact={
+                  <>
+                    {b.status === "accepted" && (
+                      <p className="alert ok">Accepted. Contact your tutor: {b.teacher.email}{b.teacher.phone ? ` · ${b.teacher.phone}` : ""}</p>
+                    )}
+                    {b.status === "declined" && (
+                      <p className="muted small">This request was declined by the tutor. You can send a new request or choose another tutor.</p>
+                    )}
+                  </>
+                }>
                 {b.status === "pending" && (
-                  <button className="btn btn-ghost btn-sm danger" disabled={busyId === b.id} onClick={() => act(b.id, "cancel")}>Cancel request</button>
+                  <button type="button" className="btn btn-ghost btn-sm danger" disabled={busyId === b.id}
+                    onClick={() => setConfirmAction({ id: b.id, action: "cancel", label: `${b.subject} with ${b.teacher.fullName}` })}>
+                    Cancel request
+                  </button>
                 )}
               </BookingCard>
             ))}
@@ -199,8 +280,11 @@ function Content() {
                     )}>
                     {b.status === "pending" && (
                       <>
-                        <button className="btn btn-sm" disabled={busyId === b.id} onClick={() => act(b.id, "accept")}>Accept</button>
-                        <button className="btn btn-ghost btn-sm danger" disabled={busyId === b.id} onClick={() => act(b.id, "decline")}>Decline</button>
+                        <button type="button" className="btn btn-sm" disabled={busyId === b.id} onClick={() => act(b.id, "accept")}>Accept</button>
+                        <button type="button" className="btn btn-ghost btn-sm danger" disabled={busyId === b.id}
+                          onClick={() => setConfirmAction({ id: b.id, action: "decline", label: `${b.subject} from ${b.student.name}` })}>
+                          Decline
+                        </button>
                       </>
                     )}
                   </BookingCard>
