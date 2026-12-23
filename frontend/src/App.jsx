@@ -73,9 +73,8 @@ export default function App() {
             <h4>Quick Links</h4>
             <ul>
               <li><Link to="/">Home</Link></li>
-              <li><Link to="/tutors">Find a Teacher</Link></li>
-              <li><Link to="/become-teacher">Become a Teacher</Link></li>
-              <li><Link to="/profile">Profile</Link></li>
+              <li><Link to="/tutors">Find Tutors</Link></li>
+              <li><Link to="/profile">Dashboard</Link></li>
               <li><Link to="/help">Help &amp; Support</Link></li>
             </ul>
           </div>

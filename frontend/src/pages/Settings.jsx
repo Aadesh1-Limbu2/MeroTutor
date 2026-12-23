@@ -128,28 +128,25 @@ export default function Settings() {
         </div>
       </section>
 
-      <section className="panel">
-        <h2>Teaching</h2>
-        {teacherError ? (
-          <div className="setting-row">
-            <div><b>Could not load your teacher application</b><small>{teacherError}</small></div>
-            <button className="btn btn-ghost" onClick={loadTeacher}>Try again</button>
-          </div>
-        ) : teacher ? (
-          <div className="setting-row">
-            <div>
-              <b>Your teacher application</b>
-              <small>Status: <span className={`pill ${teacher.status}`}>{teacher.status}</span></small>
+      {(teacher || teacherError) && (
+        <section className="panel">
+          <h2>Teaching</h2>
+          {teacherError ? (
+            <div className="setting-row">
+              <div><b>Could not load your teacher application</b><small>{teacherError}</small></div>
+              <button className="btn btn-ghost" onClick={loadTeacher}>Try again</button>
             </div>
-            <Link className="btn btn-ghost" to="/profile">View or edit</Link>
-          </div>
-        ) : (
-          <div className="setting-row">
-            <div><b>Become a teacher</b><small>Share your courses, set your rate and teach online or offline.</small></div>
-            <Link className="btn" to="/become-teacher">Become a Teacher</Link>
-          </div>
-        )}
-      </section>
+          ) : (
+            <div className="setting-row">
+              <div>
+                <b>Your teacher application</b>
+                <small>Status: <span className={`pill ${teacher.status}`}>{teacher.status}</span></small>
+              </div>
+              <Link className="btn btn-ghost" to="/profile">View or edit</Link>
+            </div>
+          )}
+        </section>
+      )}
 
       {user && (
         <section className="panel">

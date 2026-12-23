@@ -36,8 +36,8 @@ const features = [
 
 const steps = [
   { title: "Create an account", text: "Sign up with your email in under a minute." },
-  { title: "Choose what you need", text: "Pick a subject to learn, or apply to teach one." },
-  { title: "Start learning or teaching", text: "Agree on timing and mode, then begin your first class." },
+  { title: "Find the right tutor", text: "Filter approved tutors by subject, city, mode, and hourly rate." },
+  { title: "Start learning", text: "Send a booking request, agree on timing, and begin your class." },
 ];
 
 export default function Home() {
@@ -66,31 +66,30 @@ export default function Home() {
   return (
     <>
       <section className="hero">
-        <div className="blob b1" /><div className="blob b2" />
         <div className="container hero-grid">
           <div>
             <span className="badge"><Icon name="spark" size={16} /> Nepal&apos;s 1-on-1 Tutoring &amp; Coaching Platform</span>
-            <h1>Find the Perfect Teacher or <span className="hl-grad">Share Your Skills!</span></h1>
+            <h1>Find the Right Tutor for <span className="hl-grad">Every Subject</span></h1>
             <p className="lead">
-              Learn from verified tutors and coaches across Nepal, or become a teacher and inspire others.
-              Study online from home or meet in person on your own schedule.
+              Connect with admin-reviewed tutors and coaches across Nepal.
+              Learn online from home or in person on a schedule that works for you.
             </p>
             <div className="row">
-              <Link className="btn btn-lg" to="/tutors">Find a Teacher</Link>
-              <Link className="btn btn-ghost btn-lg" to="/become-teacher">Become a Teacher</Link>
+              <Link className="btn btn-lg" to="/tutors">Find Tutors</Link>
+              <Link className="btn btn-ghost btn-lg" to="/signup">Create Account</Link>
             </div>
             <div className="hero-stats">
               <div className="hero-stat">
-                <b>{featured.total > 0 ? `${featured.total}+` : "1,800+"}</b>
-                <small>{featured.total > 0 ? "Active Tutors" : "Verified Tutors"}</small>
-              </div>
-              <div className="hero-stat">
-                <b>4.9 ★</b>
-                <small>Average Rating</small>
+                <b>{featured.loading ? "—" : featured.total}</b>
+                <small>Approved Tutors</small>
               </div>
               <div className="hero-stat">
                 <b>Online &amp; Home</b>
                 <small>Flexible Classes</small>
+              </div>
+              <div className="hero-stat">
+                <b>Admin Reviewed</b>
+                <small>Verified Profiles</small>
               </div>
             </div>
           </div>
@@ -98,17 +97,17 @@ export default function Home() {
           <div className="hero-visual" aria-hidden="true">
             <div className="vcard main">
               <div className="vrow">
-                <span className="avatar">P</span>
-                <div><b>Mathematics · Class 10</b><small>Online &amp; Kathmandu · NPR 800/hr</small></div>
+                <span className="avatar">M</span>
+                <div><b>1-on-1 Personalized Classes</b><small>Online or in-person across Nepal</small></div>
               </div>
-              <div className="bar"><i style={{ width: "82%" }} /></div>
-              <small><span className="online-dot" /> Top Rated Mentors · Admin Verified</small>
+              <div className="bar"><i style={{ width: "84%" }} /></div>
+              <small><span className="online-dot" /> Direct Booking &amp; Verified Reviews</small>
             </div>
             <div className="vcard float f1">
-              <Icon name="pin" size={20} /><div><b>Web development</b><small>Online &amp; In-person</small></div>
+              <Icon name="shield" size={20} /><div><b>Verified Profiles</b><small>Admin-reviewed certificates</small></div>
             </div>
             <div className="vcard float f2">
-              <Icon name="video" size={20} /><div><b>Active Learners</b><small>1-on-1 live sessions</small></div>
+              <Icon name="video" size={20} /><div><b>Flexible Schedules</b><small>Choose your days &amp; time</small></div>
             </div>
           </div>
         </div>
@@ -197,21 +196,6 @@ export default function Home() {
               </div>
             )}
           </div>
-
-          <aside className="faculty-card">
-            <span className="icon-badge blue" style={{ background: "#fff" }}><Icon name="cap" /></span>
-            <span className="eyebrow" style={{ display: "block" }}>Join Our Faculty</span>
-            <h3>Ready to Share Your Knowledge?</h3>
-            <p className="muted">Turn your expertise into income and mentor students across Nepal.</p>
-            <ul className="faculty-list">
-              <li><Icon name="check" size={18} /> Set your own hourly teaching fees</li>
-              <li><Icon name="check" size={18} /> Flexible online or in-person schedule</li>
-              <li><Icon name="check" size={18} /> 100% free application with zero fees</li>
-            </ul>
-            <Link className="btn full" to="/become-teacher">
-              Apply Now <Icon name="arrowRight" size={16} />
-            </Link>
-          </aside>
         </div>
       </section>
 
@@ -232,11 +216,11 @@ export default function Home() {
 
       <section className="container section">
         <div className="cta-banner" style={{ marginBottom: 0 }}>
-          <h2>Ready to teach or learn?</h2>
-          <p>Join MeroTutor today. It is free and takes about a minute.</p>
+          <h2>Ready to start learning?</h2>
+          <p>Create a free student account and book your first session in minutes.</p>
           <div className="row center-row">
             <Link className="btn btn-white btn-lg" to="/signup">Create free account</Link>
-            <Link className="btn btn-outline-white btn-lg" to="/become-teacher">Become a teacher</Link>
+            <Link className="btn btn-outline-white btn-lg" to="/tutors">Browse tutors</Link>
           </div>
         </div>
       </section>

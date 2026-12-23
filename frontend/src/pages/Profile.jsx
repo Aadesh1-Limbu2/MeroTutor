@@ -290,14 +290,14 @@ function Content() {
         <div><button className="btn" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button></div>
       </form>
 
-      {/* ---------- teacher application ---------- */}
+      {/* ---------- teacher application (shown for existing teachers / applicants) ---------- */}
       {editing && teacher ? (
         <>
           <h2>Edit teacher application</h2>
           <TeacherForm initial={teacher} submitLabel="Save changes" reviewNotice={teacher.status === "approved"}
             onSubmit={saveTeacher} onCancel={() => setEditing(false)} />
         </>
-      ) : (
+      ) : (teacher || teacherState === "error") ? (
         <div className="panel">
           <div className="app-head">
             <h2>Teacher application</h2>
@@ -375,14 +375,8 @@ function Content() {
               </div>
             </>
           )}
-          {teacherState === "ready" && !teacher && (
-            <>
-              <p>You haven&apos;t applied to teach yet.</p>
-              <Link className="btn btn-ghost" to="/become-teacher">Become a teacher</Link>
-            </>
-          )}
         </div>
-      )}
+      ) : null}
 
       {/* ---------- bookings ---------- */}
       <div className="panel">

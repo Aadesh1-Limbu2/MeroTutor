@@ -30,8 +30,8 @@ export default function Help() {
       <section className="panel">
         <h2>Common questions</h2>
         <details>
-          <summary>How do I become a teacher?</summary>
-          <p>Open <Link to="/settings">Settings</Link>, find the Teaching section and press Become a Teacher. Fill in the form and submit. An admin reviews every application.</p>
+          <summary>How do I find and book a tutor?</summary>
+          <p>Open <Link to="/tutors">Find Tutors</Link>, filter by subject, city, mode or rate, open a tutor profile and send a booking request.</p>
         </details>
         <details>
           <summary>Can I teach both online and offline?</summary>

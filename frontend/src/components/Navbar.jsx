@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
 import { apiUrl } from "../api.js";
@@ -7,17 +7,27 @@ import ConfirmDialog from "./ConfirmDialog.jsx";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
+  const menuRef = useRef(null);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const close = () => setOpen(false);
+  const close = () => { setOpen(false); setMenuOpen(false); };
 
   useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e) => {
+      if (e.key === "Escape") { setOpen(false); setMenuOpen(false); }
+    };
+    const onClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, []);
 
   return (
     <header className="nav">
@@ -35,23 +45,49 @@ export default function Navbar() {
         <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation">
           <NavLink to="/" end onClick={close}>Home</NavLink>
           <NavLink to="/tutors" onClick={close}>Find Tutors</NavLink>
-          {(!user || user.role === "student") && <NavLink to="/become-teacher" onClick={close}>Teach</NavLink>}
+          <NavLink to="/help" onClick={close}>Help &amp; Contact</NavLink>
           {user && <NavLink to="/profile" onClick={close}>Dashboard</NavLink>}
-          <NavLink to="/help" onClick={close}>Help</NavLink>
-          {user && <NavLink to="/settings" onClick={close}>Settings</NavLink>}
           {user?.role === "admin" && <NavLink to="/admin" onClick={close}>Admin</NavLink>}
           <div className="nav-cta">
             {user ? (
-              <>
-                <Link to="/profile" className="avatar-link" onClick={close} title="Open your profile" aria-label={`Open profile of ${user.name}`}>
+              <div className="user-menu" ref={menuRef}>
+                <button
+                  type="button"
+                  className="avatar-link"
+                  style={{ cursor: "pointer", font: "inherit" }}
+                  onClick={() => setMenuOpen((v) => !v)}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-label={`Account menu for ${user.name}`}
+                >
                   {user.avatarUrl
                     ? <img className="avatar sm avatar-img" src={apiUrl(user.avatarUrl)} alt={`${user.name} profile`} />
                     : <span className="avatar sm">{user.name?.[0]?.toUpperCase()}</span>}
                   <span>{user.name.split(" ")[0]}</span>
                   {user.role && <span className="role-pill">{user.role}</span>}
-                </Link>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { close(); setConfirmOut(true); }}>Sign out</button>
-              </>
+                </button>
+                {menuOpen && (
+                  <div className="user-dropdown" role="menu">
+                    <div className="user-dropdown-head">
+                      <b>{user.name}</b>
+                      <small>{user.email}</small>
+                    </div>
+                    <Link to="/profile" role="menuitem" onClick={close}><Icon name="user" size={16} /> Dashboard &amp; Profile</Link>
+                    <Link to="/settings" role="menuitem" onClick={close}><Icon name="shield" size={16} /> Settings</Link>
+                    {user.role === "admin" && (
+                      <Link to="/admin" role="menuitem" onClick={close}><Icon name="users" size={16} /> Admin Panel</Link>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="danger-item"
+                      onClick={() => { close(); setConfirmOut(true); }}
+                    >
+                      <Icon name="logout" size={16} /> Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <>
                 <Link className="btn btn-ghost btn-sm" to="/signin" onClick={close}>Sign in</Link>

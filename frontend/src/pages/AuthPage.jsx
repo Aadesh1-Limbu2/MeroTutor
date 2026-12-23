@@ -35,7 +35,7 @@ export default function AuthPage({ mode }) {
           <ul>
             <li><Icon name="check" size={18} /> Find tutors for any subject</li>
             <li><Icon name="check" size={18} /> Online and offline classes</li>
-            <li><Icon name="check" size={18} /> Apply to become a teacher</li>
+            <li><Icon name="check" size={18} /> Manage bookings and schedules</li>
           </ul>
         </aside>
         <div className="auth-form">
