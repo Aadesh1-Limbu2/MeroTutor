@@ -38,6 +38,17 @@ async function setupDatabase({ host, user, password, database }, log = console.l
     await addColumn("users", "email_updates", "TINYINT(1) NOT NULL DEFAULT 1", "token_version");
     await addColumn("users", "class_reminders", "TINYINT(1) NOT NULL DEFAULT 1", "email_updates");
     await addColumn("teacher_applications", "rejection_reason", "VARCHAR(500) NULL", "status");
+    await addColumn("teacher_applications", "institution", "VARCHAR(150) DEFAULT ''", "qualification");
+    await addColumn("teacher_applications", "field_of_study", "VARCHAR(150) DEFAULT ''", "institution");
+    await addColumn("teacher_applications", "graduation_year", "INT NULL", "field_of_study");
+    await addColumn("teacher_applications", "methodology", "TEXT", "bio");
+    await addColumn("teacher_applications", "avatar_path", "VARCHAR(255) NULL", "methodology");
+    await addColumn("teacher_applications", "certificate_path", "VARCHAR(255) NULL", "avatar_path");
+    await addColumn("teacher_applications", "certificate_name", "VARCHAR(150) NULL", "certificate_path");
+    await addColumn("teacher_applications", "verification_status", "ENUM('unsubmitted','pending','verified','rejected') NOT NULL DEFAULT 'unsubmitted'", "certificate_name");
+    await addColumn("teacher_applications", "verification_reason", "VARCHAR(500) NULL", "verification_status");
+    await addColumn("teacher_applications", "verified_by", "INT NULL", "verification_reason");
+    await addColumn("teacher_applications", "verified_at", "TIMESTAMP NULL", "verified_by");
 
     // --- courses / availability: move from JSON text columns into their own tables ---
     if (await hasColumn(conn, database, "teacher_applications", "courses")) {
@@ -64,6 +75,8 @@ async function setupDatabase({ host, user, password, database }, log = console.l
       await conn.query(`ALTER TABLE ${t("teacher_applications")} ADD INDEX idx_teacher_status (status, created_at)`);
     if (!(await hasIndex(conn, database, "teacher_applications", "idx_teacher_status_mode_rate")))
       await conn.query(`ALTER TABLE ${t("teacher_applications")} ADD INDEX idx_teacher_status_mode_rate (status, mode, rate)`);
+    if (!(await hasIndex(conn, database, "teacher_applications", "idx_teacher_verification")))
+      await conn.query(`ALTER TABLE ${t("teacher_applications")} ADD INDEX idx_teacher_verification (verification_status, created_at)`);
     if (!(await hasIndex(conn, database, "bookings", "idx_bookings_student_status_created")))
       await conn.query(`ALTER TABLE ${t("bookings")} ADD INDEX idx_bookings_student_status_created (student_id, status, created_at)`);
     if (!(await hasIndex(conn, database, "bookings", "idx_bookings_teacher_status_created")))

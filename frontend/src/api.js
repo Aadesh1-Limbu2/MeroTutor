@@ -2,6 +2,42 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+export function apiUrl(path) {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  return path.startsWith("/api") ? `${API_BASE}${path}` : `${API_BASE}/api${path}`;
+}
+
+export async function apiUpload(path, file, { token } = {}) {
+  const csrf = getCsrfToken();
+  const authHeader = token && token !== "cookie" ? { Authorization: `Bearer ${token}` } : {};
+  let res;
+  try {
+    res = await fetch(apiUrl(path), {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": file.type || "application/octet-stream",
+        "X-File-Name": encodeURIComponent(file.name || "upload"),
+        ...authHeader,
+        ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+      },
+      body: file,
+    });
+  } catch {
+    const err = new Error("Cannot reach the server. Is the backend running?");
+    err.status = 0;
+    throw err;
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error(data?.message || "Upload failed.");
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
 function getCsrfToken() {
   if (typeof document === "undefined") return "";
   const match = document.cookie.match(/(?:^|;\s*)mt_csrf=([^;]+)/);

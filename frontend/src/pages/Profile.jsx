@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
-import { api } from "../api.js";
+import { api, apiUpload, apiUrl } from "../api.js";
 import RequireAuth from "../components/RequireAuth.jsx";
 import TeacherForm from "../components/TeacherForm.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
@@ -45,6 +45,8 @@ function Content() {
   const [teacherError, setTeacherError] = useState("");
   const [teacherNote, setTeacherNote] = useState({ type: "", text: "" });
   const [editing, setEditing] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingCert, setUploadingCert] = useState(false);
 
   const [bookings, setBookings] = useState(null);
   const [bMsg, setBMsg] = useState({ type: "", text: "" });
@@ -97,10 +99,50 @@ function Content() {
         : { type: "ok", text: "Changes saved." });
   };
 
+  const uploadAvatar = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return setTeacherNote({ type: "error", text: "Profile picture must be JPG, JPEG, PNG, or WebP." });
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      return setTeacherNote({ type: "error", text: "Profile picture must be 2 MB or smaller." });
+    }
+    setUploadingAvatar(true); setTeacherNote({ type: "", text: "" });
+    try {
+      const res = await apiUpload("/teachers/mine/avatar", file, { token });
+      setTeacher((t) => (t ? { ...t, avatarUrl: res.avatarUrl } : t));
+      setTeacherNote({ type: "ok", text: "Profile picture updated." });
+    } catch (err) { setTeacherNote({ type: "error", text: err.message }); }
+    finally { setUploadingAvatar(false); }
+  };
+
+  const uploadCertificate = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return setTeacherNote({ type: "error", text: "Certificate must be PDF, JPG, JPEG, PNG, or WebP." });
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return setTeacherNote({ type: "error", text: "Certificate must be 5 MB or smaller." });
+    }
+    setUploadingCert(true); setTeacherNote({ type: "", text: "" });
+    try {
+      const updated = await apiUpload("/teachers/mine/certificate", file, { token });
+      setTeacher(updated);
+      setTeacherNote({ type: "info", text: "Certificate submitted. Verification status is now pending admin review." });
+    } catch (err) { setTeacherNote({ type: "error", text: err.message }); }
+    finally { setUploadingCert(false); }
+  };
+
   return (
     <div className="container narrow section">
       <div className="profile-head">
-        <span className="avatar lg">{user.name?.[0]?.toUpperCase()}</span>
+        {teacher?.avatarUrl
+          ? <img className="avatar lg avatar-img" src={apiUrl(teacher.avatarUrl)} alt={`${user.name} profile`} />
+          : <span className="avatar lg">{user.name?.[0]?.toUpperCase()}</span>}
         <div>
           <h1>{user.name}</h1>
           <p className="muted">{user.email}{user.role !== "student" && <> · <span className="pill approved">{user.role}</span></>}</p>
@@ -153,13 +195,54 @@ function Content() {
                 <div><dt>Courses</dt><dd>{teacher.courses.join(", ")}</dd></div>
                 <div><dt>Mode</dt><dd>{MODE_LABEL[teacher.mode]}{teacher.city ? ` · ${teacher.city}` : ""}</dd></div>
                 <div><dt>Qualification</dt><dd>{teacher.qualification || "-"}{teacher.experience !== "" ? ` · ${teacher.experience} yrs experience` : ""}</dd></div>
+                {(teacher.institution || teacher.fieldOfStudy || teacher.graduationYear) && (
+                  <div><dt>Education</dt><dd>{[teacher.institution, teacher.fieldOfStudy, teacher.graduationYear].filter(Boolean).join(" · ")}</dd></div>
+                )}
                 <div><dt>Rate</dt><dd>{teacher.rate !== "" ? `NPR ${teacher.rate} per hour` : "-"}</dd></div>
                 <div><dt>Available days</dt><dd>{teacher.availability.join(", ") || "-"}</dd></div>
                 <div><dt>Languages</dt><dd>{teacher.languages || "-"}</dd></div>
                 <div><dt>Contact</dt><dd>{teacher.email}{teacher.phone ? ` · ${teacher.phone}` : ""}</dd></div>
               </dl>
               {teacher.bio && <p className="muted">{teacher.bio}</p>}
-              <button className="btn btn-ghost" onClick={() => { setTeacherNote({ type: "", text: "" }); setEditing(true); }}>Edit application</button>
+              {teacher.methodology && <p className="muted"><b>Methodology:</b> {teacher.methodology}</p>}
+
+              <div className="row" style={{ marginBottom: "1rem", alignItems: "center" }}>
+                <label className="btn btn-ghost btn-sm" style={{ margin: 0 }}>
+                  {uploadingAvatar ? "Uploading photo..." : teacher.avatarUrl ? "Replace profile picture" : "Upload profile picture"}
+                  <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden disabled={uploadingAvatar} onChange={uploadAvatar} />
+                </label>
+                <button className="btn btn-ghost btn-sm" onClick={() => { setTeacherNote({ type: "", text: "" }); setEditing(true); }}>Edit application</button>
+              </div>
+
+              <div className="panel" style={{ marginBottom: 0 }}>
+                <div className="app-head">
+                  <h3>Educational certificate verification</h3>
+                  <span className={`pill ${teacher.verificationStatus || "unsubmitted"}`}>{teacher.verificationStatus || "unsubmitted"}</span>
+                </div>
+                {teacher.verificationStatus === "unsubmitted" && (
+                  <p className="muted small">Upload your degree or teaching certificate (PDF, JPG, PNG, WebP up to 5 MB) to earn a Verified badge after admin review.</p>
+                )}
+                {teacher.verificationStatus === "pending" && (
+                  <p className="muted small">Your certificate ({teacher.certificateName || "uploaded"}) is pending admin verification.</p>
+                )}
+                {teacher.verificationStatus === "verified" && (
+                  <p className="alert ok">Your educational certificate is verified. A Verified badge is displayed on your public profile.</p>
+                )}
+                {teacher.verificationStatus === "rejected" && (
+                  <p className="alert error">
+                    Certificate verification was rejected.{teacher.verificationReason ? <> <b>Reason:</b> {teacher.verificationReason}</> : null} Upload a clearer document to resubmit.
+                  </p>
+                )}
+                <div className="row">
+                  <label className="btn btn-sm" style={{ margin: 0 }}>
+                    {uploadingCert ? "Uploading..." : teacher.hasCertificate ? "Resubmit certificate" : "Upload certificate"}
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" hidden disabled={uploadingCert} onChange={uploadCertificate} />
+                  </label>
+                  {teacher.hasCertificate && (
+                    <a className="btn btn-ghost btn-sm" href={apiUrl("/teachers/mine/certificate")} target="_blank" rel="noreferrer">View submitted certificate</a>
+                  )}
+                </div>
+              </div>
             </>
           )}
           {teacherState === "ready" && !teacher && (

@@ -36,17 +36,21 @@ function parseTeacher(b) {
   const data = {
     fullName: clean(b.fullName, 100), email: clean(b.email, 150).toLowerCase(), phone: clean(b.phone, 20),
     courses, mode: clean(b.mode, 10), city: clean(b.city, 100), qualification: clean(b.qualification, 150),
+    institution: clean(b.institution, 150), fieldOfStudy: clean(b.fieldOfStudy, 150), graduationYear: intOrNull(b.graduationYear),
     experience: intOrNull(b.experience), rate: intOrNull(b.rate),
     availability: Array.isArray(b.availability) ? uniqBy(b.availability.filter((d) => DAYS.includes(d))) : [],
-    languages: clean(b.languages, 150), bio: clean(b.bio, 2000),
+    languages: clean(b.languages, 150), bio: clean(b.bio, 2000), methodology: clean(b.methodology, 2000),
   };
   if (!data.fullName || !data.email || !courses.length || !MODES.includes(data.mode))
     return { error: "Fill in name, email, courses and teaching mode." };
   if (!EMAIL_RE.test(data.email)) return { error: "Enter a valid email address." };
   if ((data.mode === "offline" || data.mode === "both") && !data.city) return { error: "Add your city for offline classes." };
-  if (Number.isNaN(data.experience) || Number.isNaN(data.rate)) return { error: "Experience and rate must be numbers." };
+  if (Number.isNaN(data.experience) || Number.isNaN(data.rate) || Number.isNaN(data.graduationYear))
+    return { error: "Experience, rate, and graduation year must be numbers." };
   if ((data.experience !== null && (data.experience < 0 || data.experience > 80)) || (data.rate !== null && (data.rate < 0 || data.rate > 1000000)))
     return { error: "Experience or rate is out of range." };
+  if (data.graduationYear !== null && (data.graduationYear < 1950 || data.graduationYear > 2100))
+    return { error: "Graduation year must be between 1950 and 2100." };
   return { data };
 }
 
@@ -57,6 +61,9 @@ function changedSensitiveFields(current, next) {
   const changed = [];
   if (current.full_name !== next.fullName) changed.push("name");
   if ((current.qualification || "") !== next.qualification) changed.push("qualification");
+  if ((current.institution || "") !== next.institution) changed.push("institution");
+  if ((current.field_of_study || "") !== next.fieldOfStudy) changed.push("fieldOfStudy");
+  if ((current.graduation_year ?? null) !== next.graduationYear) changed.push("graduationYear");
   if ((current.experience ?? null) !== next.experience) changed.push("experience");
   if ((current.bio || "") !== next.bio) changed.push("bio");
   if (norm(current.courses) !== norm(next.courses)) changed.push("courses");

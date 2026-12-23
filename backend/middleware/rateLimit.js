@@ -14,6 +14,8 @@ function createLimiters(config) {
     signin: make(config.rateLimit.signin, { skipSuccessfulRequests: true }),
     signup: make(config.rateLimit.signup),
     support: make(config.rateLimit.support),
+    forgotPassword: make(config.rateLimit.forgotPassword),
+    resetPassword: make(config.rateLimit.resetPassword),
   };
 }
 

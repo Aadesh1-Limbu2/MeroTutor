@@ -14,7 +14,9 @@ export default function TeacherForm({ initial = {}, onSubmit, submitLabel = "Sub
   const [form, setForm] = useState({
     fullName: s(initial.fullName), email: s(initial.email), phone: s(initial.phone), mode: initial.mode || "online",
     city: s(initial.city), experience: s(initial.experience), qualification: s(initial.qualification),
-    rate: s(initial.rate), availability: initial.availability || [], languages: s(initial.languages), bio: s(initial.bio),
+    institution: s(initial.institution), fieldOfStudy: s(initial.fieldOfStudy), graduationYear: s(initial.graduationYear),
+    rate: s(initial.rate), availability: initial.availability || [], languages: s(initial.languages),
+    bio: s(initial.bio), methodology: s(initial.methodology),
   });
   const [courses, setCourses] = useState(initial.courses || []);
   const [courseText, setCourseText] = useState("");
@@ -72,6 +74,11 @@ export default function TeacherForm({ initial = {}, onSubmit, submitLabel = "Sub
           <label>Highest qualification<input value={form.qualification} onChange={set("qualification")} placeholder="BCA, +2 Science..." /></label>
           <label>Years of experience<input type="number" min="0" max="80" value={form.experience} onChange={set("experience")} /></label>
         </div>
+        <div className="two">
+          <label>Institution name<input value={form.institution} onChange={set("institution")} placeholder="e.g. Tribhuvan University" /></label>
+          <label>Field of study<input value={form.fieldOfStudy} onChange={set("fieldOfStudy")} placeholder="e.g. Computer Science" /></label>
+        </div>
+        <label>Graduation year<input type="number" min="1950" max="2100" value={form.graduationYear} onChange={set("graduationYear")} placeholder="e.g. 2022" /></label>
       </section>
 
       <section className="panel">
@@ -91,6 +98,9 @@ export default function TeacherForm({ initial = {}, onSubmit, submitLabel = "Sub
         </label>
         <label>About you
           <textarea rows="4" value={form.bio} onChange={set("bio")} placeholder="How do you teach? What can students expect from your classes?" />
+        </label>
+        <label>Teaching methodology
+          <textarea rows="3" value={form.methodology} onChange={set("methodology")} placeholder="Describe your lesson structure, practice exercises, or exam prep approach." />
         </label>
       </section>
 

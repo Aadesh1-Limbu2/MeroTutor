@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api } from "../api.js";
+import { api, apiUrl } from "../api.js";
 import Icon from "../components/Icons.jsx";
 import Pager from "../components/Pager.jsx";
 import { useFavorites } from "../lib/useFavorites.js";
@@ -22,7 +22,9 @@ export function TutorCard({ t }) {
     <Link to={`/tutors/${t.id}`} className="tutor-card">
       <div className="tutor-card-head">
         <div className="tutor-top">
-          <span className="avatar">{t.fullName?.[0]?.toUpperCase()}</span>
+          {t.avatarUrl
+            ? <img className="avatar avatar-img" src={apiUrl(t.avatarUrl)} alt={`${t.fullName} profile`} loading="lazy" />
+            : <span className="avatar">{t.fullName?.[0]?.toUpperCase()}</span>}
           <div>
             <h3>{t.fullName}</h3>
             <small>{t.qualification || "Teacher"}{t.experience ? ` · ${t.experience} yr${t.experience === 1 ? "" : "s"} experience` : ""}</small>
@@ -40,7 +42,7 @@ export function TutorCard({ t }) {
         </button>
       </div>
       <div className="row" style={{ gap: ".4rem" }}>
-        <span className="verified-badge"><Icon name="check" size={13} /> Verified</span>
+        {t.verified && <span className="verified-badge"><Icon name="check" size={13} /> Verified</span>}
         {t.rate != null && <span className="tutor-price">NPR {t.rate}/hr</span>}
       </div>
       {t.bio && <p className="tutor-bio">{t.bio}</p>}

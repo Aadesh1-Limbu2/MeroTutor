@@ -56,6 +56,7 @@ export default function AuthPage({ mode }) {
             <button className="btn btn-lg full" disabled={busy}>{busy ? "Please wait..." : isSignup ? "Create account" : "Sign in"}</button>
           </form>
           <p className="muted">
+            {!isSignup && <><Link to="/forgot-password">Forgot password?</Link><br /></>}
             {isSignup ? "Already have an account? " : "New here? "}
             <Link to={isSignup ? "/signin" : "/signup"} state={location.state}>{isSignup ? "Sign in" : "Create an account"}</Link>
           </p>

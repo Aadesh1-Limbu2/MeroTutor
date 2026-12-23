@@ -15,7 +15,7 @@ const mockAuth = {
 };
 
 vi.mock("../AuthContext.jsx", () => ({ useAuth: () => mockAuth }));
-vi.mock("../api.js", () => ({ api: vi.fn() }));
+vi.mock("../api.js", () => ({ api: vi.fn(), apiUpload: vi.fn(), apiUrl: (p) => p || "" }));
 
 const BOOKINGS = {
   isTeacher: false,

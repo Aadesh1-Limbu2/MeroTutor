@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../AuthContext.jsx";
-import { api } from "../api.js";
+import { api, apiUrl } from "../api.js";
 import Pager from "../components/Pager.jsx";
 import RequireAuth from "../components/RequireAuth.jsx";
 import { MODE_LABEL } from "./Tutors.jsx";
@@ -17,6 +17,8 @@ function Applications({ token }) {
   const [busy, setBusy] = useState(null);
   const [rejecting, setRejecting] = useState(null); // application id with the reason box open
   const [reason, setReason] = useState("");
+  const [verifyingReject, setVerifyingReject] = useState(null);
+  const [verifyReason, setVerifyReason] = useState("");
   const [msg, setMsg] = useState({ type: "", text: "" });
 
   const load = useCallback(() => {
@@ -39,6 +41,17 @@ function Applications({ token }) {
       await api(`/admin/teachers/${id}/status`, { method: "PATCH", token, body: { status, reason: why } });
       setMsg({ type: "ok", text: `Application ${status}.` });
       setRejecting(null); setReason("");
+      load();
+    } catch (e) { setMsg({ type: "error", text: e.message }); }
+    finally { setBusy(null); }
+  };
+
+  const setVerification = async (id, status, why) => {
+    setBusy(id);
+    try {
+      await api(`/admin/teachers/${id}/verification`, { method: "PATCH", token, body: { status, reason: why } });
+      setMsg({ type: "ok", text: `Certificate ${status}.` });
+      setVerifyingReject(null); setVerifyReason("");
       load();
     } catch (e) { setMsg({ type: "error", text: e.message }); }
     finally { setBusy(null); }
@@ -83,12 +96,38 @@ function Applications({ token }) {
             <div><dt>Courses</dt><dd>{a.courses.join(", ")}</dd></div>
             <div><dt>Mode</dt><dd>{MODE_LABEL[a.mode]}{a.city ? ` · ${a.city}` : ""}</dd></div>
             <div><dt>Qualification</dt><dd>{a.qualification || "-"}{a.experience !== "" ? ` · ${a.experience} yrs` : ""}</dd></div>
+            {(a.institution || a.fieldOfStudy || a.graduationYear) && (
+              <div><dt>Education</dt><dd>{[a.institution, a.fieldOfStudy, a.graduationYear].filter(Boolean).join(" · ")}</dd></div>
+            )}
             <div><dt>Rate</dt><dd>{a.rate !== "" ? `NPR ${a.rate}/hr` : "-"}</dd></div>
             <div><dt>Days</dt><dd>{a.availability.join(", ") || "-"}</dd></div>
             <div><dt>Contact</dt><dd>{a.email}{a.phone ? ` · ${a.phone}` : ""}</dd></div>
+            <div><dt>Certificate</dt><dd><span className={`pill ${a.verificationStatus || "unsubmitted"}`}>{a.verificationStatus || "unsubmitted"}</span>{a.certificateName ? ` · ${a.certificateName}` : ""}</dd></div>
           </dl>
           {a.bio && <p className="muted">{a.bio}</p>}
+          {a.methodology && <p className="muted"><b>Methodology:</b> {a.methodology}</p>}
           {a.status === "rejected" && a.rejectionReason && <p className="alert error"><b>Reason given:</b> {a.rejectionReason}</p>}
+          {a.verificationStatus === "rejected" && a.verificationReason && <p className="alert error"><b>Certificate rejection:</b> {a.verificationReason}</p>}
+
+          {a.hasCertificate && (
+            <div className="row" style={{ marginBottom: ".75rem" }}>
+              <a className="btn btn-ghost btn-sm" href={apiUrl(`/admin/teachers/${a.id}/certificate`)} target="_blank" rel="noreferrer">View certificate</a>
+              <button className="btn btn-sm" disabled={busy === a.id || a.verificationStatus === "verified"} onClick={() => setVerification(a.id, "verified")}>Verify certificate</button>
+              <button className="btn btn-ghost btn-sm danger" disabled={busy === a.id || a.verificationStatus === "rejected"} onClick={() => { setVerifyingReject(a.id); setVerifyReason(""); }}>Reject certificate</button>
+            </div>
+          )}
+
+          {verifyingReject === a.id && (
+            <div className="form reason-box" style={{ marginBottom: ".75rem" }}>
+              <label>Certificate rejection reason (optional)
+                <textarea rows="2" maxLength={500} value={verifyReason} onChange={(e) => setVerifyReason(e.target.value)} placeholder="e.g. Certificate image is blurry." />
+              </label>
+              <div className="row">
+                <button className="btn btn-sm danger-fill" disabled={busy === a.id} onClick={() => setVerification(a.id, "rejected", verifyReason)}>Confirm reject certificate</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => { setVerifyingReject(null); setVerifyReason(""); }}>Cancel</button>
+              </div>
+            </div>
+          )}
 
           {rejecting === a.id ? (
             <div className="form reason-box">

@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import Tutors from "./Tutors.jsx";
 import { api } from "../api.js";
 
-vi.mock("../api.js", () => ({ api: vi.fn() }));
+vi.mock("../api.js", () => ({ api: vi.fn(), apiUrl: (p) => p || "" }));
 const tutor = (id, name) => ({ id, fullName: name, courses: ["Math"], mode: "both", city: "Dharan", qualification: "BSc", experience: 2, rate: 400, availability: ["Mon"] });
 const pageOf = (items, extra = {}) => ({ items, total: items.length, page: 1, limit: 12, totalPages: 1, ...extra });
 const last = () => api.mock.calls.at(-1)[0];

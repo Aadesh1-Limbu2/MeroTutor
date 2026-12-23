@@ -25,16 +25,29 @@ CREATE TABLE IF NOT EXISTS teacher_applications (
   mode ENUM('online','offline','both') NOT NULL,
   city VARCHAR(100),
   qualification VARCHAR(150),
+  institution VARCHAR(150) DEFAULT '',
+  field_of_study VARCHAR(150) DEFAULT '',
+  graduation_year INT NULL,
   experience INT,
   rate INT,
   languages VARCHAR(150),
   bio TEXT,
+  methodology TEXT,
+  avatar_path VARCHAR(255) NULL,
+  certificate_path VARCHAR(255) NULL,
+  certificate_name VARCHAR(150) NULL,
+  verification_status ENUM('unsubmitted','pending','verified','rejected') NOT NULL DEFAULT 'unsubmitted',
+  verification_reason VARCHAR(500) NULL,
+  verified_by INT NULL,
+  verified_at TIMESTAMP NULL,
   status ENUM('pending','approved','rejected') DEFAULT 'pending',
   rejection_reason VARCHAR(500) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_teacher_status (status, created_at),
-  INDEX idx_teacher_status_mode_rate (status, mode, rate)
+  INDEX idx_teacher_status_mode_rate (status, mode, rate),
+  INDEX idx_teacher_verification (verification_status, created_at)
 );
 
 -- one row per course a teacher offers (searchable and indexed instead of a JSON text column)
@@ -81,4 +94,16 @@ CREATE TABLE IF NOT EXISTS support_messages (
   message TEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_support_created (created_at)
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE KEY uq_reset_token_hash (token_hash),
+  INDEX idx_reset_user_active (user_id, used_at, expires_at)
 );

@@ -9,7 +9,7 @@ const { setupDatabase } = require("../db/setup");
 
 const SECRET = "test-secret-" + "x".repeat(40);
 
-async function startTestApp(name, envOverrides = {}) {
+async function startTestApp(name, envOverrides = {}, { mailer } = {}) {
   const creds = { host: process.env.DB_HOST || "localhost", user: process.env.DB_USER || "root", password: process.env.DB_PASSWORD || "" };
   const database = `merotutor_test_${name}`;
   const admin = await mysql.createConnection(creds);
@@ -23,7 +23,7 @@ async function startTestApp(name, envOverrides = {}) {
     DB_HOST: creds.host, DB_USER: creds.user, DB_PASSWORD: creds.password, DB_NAME: database, ...envOverrides,
   });
   const pool = createPool(config.db);
-  const server = await new Promise((resolve) => { const s = createApp({ config, pool }).listen(0, () => resolve(s)); });
+  const server = await new Promise((resolve) => { const s = createApp({ config, pool, mailer }).listen(0, () => resolve(s)); });
   const base = `http://localhost:${server.address().port}/api`;
 
   async function call(method, path, { token, body, raw, headers } = {}) {

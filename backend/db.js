@@ -33,11 +33,12 @@ async function withTransaction(pool, fn) {
 async function checkSchema(pool) {
   const probes = [
     "SELECT token_version, email_updates, class_reminders, role FROM users LIMIT 1",
-    "SELECT rejection_reason FROM teacher_applications LIMIT 1",
+    "SELECT rejection_reason, institution, field_of_study, graduation_year, methodology, avatar_path, certificate_path, verification_status FROM teacher_applications LIMIT 1",
     "SELECT teacher_id, name FROM teacher_courses LIMIT 1",
     "SELECT teacher_id, day FROM teacher_availability LIMIT 1",
     "SELECT id FROM bookings LIMIT 1",
     "SELECT id FROM support_messages LIMIT 1",
+    "SELECT id FROM password_reset_tokens LIMIT 1",
   ];
   for (const sql of probes) await pool.query(sql);
 }

@@ -14,6 +14,8 @@ const Profile = lazy(() => import("./pages/Profile.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
 const TutorDetail = lazy(() => import("./pages/TutorDetail.jsx"));
 const Admin = lazy(() => import("./pages/Admin.jsx"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword.jsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 
 export default function App() {
   const { authError, retry } = useAuth();
@@ -47,6 +49,8 @@ export default function App() {
             <Route path="/help" element={<Help />} />
             <Route path="/signin" element={<AuthPage mode="signin" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </Suspense>

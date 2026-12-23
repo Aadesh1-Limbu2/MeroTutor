@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
-import { api } from "../api.js";
+import { api, apiUrl } from "../api.js";
+import Icon from "../components/Icons.jsx";
 import { DAYS } from "../components/TeacherForm.jsx";
 import { MODE_LABEL } from "./Tutors.jsx";
 
@@ -64,14 +65,20 @@ export default function TutorDetail() {
         <div>
           <div className="panel">
             <div className="tutor-top big">
-              <span className="avatar lg">{t.fullName[0]?.toUpperCase()}</span>
+              {t.avatarUrl
+                ? <img className="avatar lg avatar-img" src={apiUrl(t.avatarUrl)} alt={`${t.fullName} profile`} />
+                : <span className="avatar lg">{t.fullName[0]?.toUpperCase()}</span>}
               <div>
-                <h1>{t.fullName}</h1>
+                <div className="row" style={{ gap: ".5rem" }}>
+                  <h1 style={{ marginBottom: 0 }}>{t.fullName}</h1>
+                  {t.verified && <span className="verified-badge"><Icon name="check" size={13} /> Verified</span>}
+                </div>
                 <p className="muted">{t.qualification || "Teacher"}{t.experience ? ` · ${t.experience} year${t.experience === 1 ? "" : "s"} of experience` : ""}</p>
               </div>
             </div>
             <div className="tag-list">{t.courses.map((c) => <span className="tag static" key={c}>{c}</span>)}</div>
             {t.bio && <><h2 className="sub">About</h2><p>{t.bio}</p></>}
+            {t.methodology && <><h2 className="sub">Teaching methodology</h2><p>{t.methodology}</p></>}
           </div>
 
           <div className="panel">
@@ -79,6 +86,12 @@ export default function TutorDetail() {
             <dl className="facts">
               <div><dt>Teaching mode</dt><dd>{MODE_LABEL[t.mode]}</dd></div>
               {t.city && <div><dt>City</dt><dd>{t.city}</dd></div>}
+              {(t.institution || t.fieldOfStudy || t.graduationYear) && (
+                <div>
+                  <dt>Education</dt>
+                  <dd>{[t.institution, t.fieldOfStudy, t.graduationYear].filter(Boolean).join(" · ")}</dd>
+                </div>
+              )}
               <div><dt>Rate</dt><dd>{t.rate != null ? `NPR ${t.rate} per hour` : "Not set"}</dd></div>
               {t.languages && <div><dt>Languages</dt><dd>{t.languages}</dd></div>}
               <div><dt>Available days</dt><dd>{t.availability.length ? <span className="mini-days">{t.availability.map((d) => <span key={d}>{d}</span>)}</span> : "Not set"}</dd></div>

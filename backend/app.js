@@ -4,9 +4,10 @@ const helmet = require("helmet");
 const { createAuth } = require("./middleware/auth");
 const { createLimiters } = require("./middleware/rateLimit");
 const { notFound, errorHandler } = require("./middleware/errors");
+const { createMailer } = require("./lib/mailer");
 
 // Builds the Express app. Kept separate from server.js so tests can start it on their own database.
-function createApp({ config, pool }) {
+function createApp({ config, pool, mailer = createMailer(config) }) {
   const app = express();
   if (config.trustProxy) app.set("trust proxy", config.trustProxy);
 
@@ -23,7 +24,7 @@ function createApp({ config, pool }) {
   const limiters = createLimiters(config);
   const { sign, setAuthCookies, clearAuthCookies, csrfProtect, auth, optionalAuth, requireAdmin } = createAuth({ pool, config });
   app.use("/api", csrfProtect);
-  const ctx = { pool, config, limiters, sign, setAuthCookies, clearAuthCookies, auth, optionalAuth, requireAdmin };
+  const ctx = { pool, config, limiters, mailer, sign, setAuthCookies, clearAuthCookies, auth, optionalAuth, requireAdmin };
 
   app.get("/api/health", async (_req, res) => {
     try {

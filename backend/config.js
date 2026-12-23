@@ -1,3 +1,5 @@
+const path = require("path");
+
 // Reads and validates environment settings. The server refuses to start when something unsafe is missing.
 class ConfigError extends Error {}
 
@@ -32,12 +34,24 @@ function loadConfig(env = process.env) {
     port: toInt(env.PORT, 5000),
     jwtSecret,
     jwtExpiresIn: (env.JWT_EXPIRES_IN || "7d").trim() || "7d",
+    uploadDir: env.UPLOAD_DIR ? path.resolve(env.UPLOAD_DIR) : path.join(__dirname, "uploads"),
     frontendOrigins,
     trustProxy: env.TRUST_PROXY ? (Number.isNaN(Number(env.TRUST_PROXY)) ? env.TRUST_PROXY : Number(env.TRUST_PROXY)) : false,
     rateLimit: {
       signin: { windowMs, limit: toInt(env.RATE_LIMIT_SIGNIN_MAX, 10) },
       signup: { windowMs, limit: toInt(env.RATE_LIMIT_SIGNUP_MAX, 10) },
       support: { windowMs, limit: toInt(env.RATE_LIMIT_SUPPORT_MAX, 5) },
+      forgotPassword: { windowMs, limit: toInt(env.RATE_LIMIT_FORGOT_MAX, 5) },
+      resetPassword: { windowMs, limit: toInt(env.RATE_LIMIT_RESET_MAX, 10) },
+    },
+    resetTokenTtlMinutes: Math.min(60, Math.max(5, toInt(env.RESET_TOKEN_TTL_MIN, 20))),
+    smtp: {
+      host: (env.SMTP_HOST || "").trim(),
+      port: toInt(env.SMTP_PORT, 587),
+      secure: String(env.SMTP_SECURE || "").toLowerCase() === "true",
+      user: (env.SMTP_USER || "").trim(),
+      pass: env.SMTP_PASS || "",
+      from: (env.SMTP_FROM || "MeroTutor <no-reply@merotutor.local>").trim(),
     },
     db: {
       host: env.DB_HOST || "localhost",
