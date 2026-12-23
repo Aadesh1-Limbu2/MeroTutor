@@ -486,3 +486,26 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
 .avatar-img { object-fit: cover; display: block; border: 1px solid var(--line); }
 .pill.verified { background: var(--ok-bg); color: var(--ok); }
 .pill.unsubmitted { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+
+/* ---------- phase 9: ratings & reviews ---------- */
+.stars { display: inline-flex; gap: .1rem; line-height: 1; }
+.star { color: #cbd5e1; }
+.star.on { color: #f59e0b; }
+.star-input { display: inline-flex; gap: .25rem; }
+.star-btn {
+  background: transparent; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 1.35rem; line-height: 1; padding: .25rem .45rem; cursor: pointer; color: #cbd5e1;
+}
+.star-btn.on { color: #f59e0b; border-color: #fde68a; background: #fffbeb; }
+.review-summary { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: center; margin-bottom: 1.25rem; }
+.review-avg b { display: block; font-size: 2rem; line-height: 1.1; color: var(--ink); }
+.rating-bars { display: grid; gap: .35rem; }
+.rating-bar-row { display: grid; grid-template-columns: 3.2rem 1fr 2rem; gap: .5rem; align-items: center; font-size: .85rem; color: var(--muted); }
+.rating-bar-track { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.rating-bar-fill { height: 100%; background: #f59e0b; border-radius: 99px; }
+.review-card { border-top: 1px solid var(--line); padding: 1rem 0; }
+.review-card:first-of-type { border-top: 0; padding-top: 0; }
+.pill.completed { background: #e0f2fe; color: #0369a1; }
+.pill.published { background: var(--ok-bg); color: var(--ok); }
+.pill.hidden { background: var(--warn-bg); color: var(--warn); }
+@media (max-width: 560px) { .review-summary { grid-template-columns: 1fr; } }

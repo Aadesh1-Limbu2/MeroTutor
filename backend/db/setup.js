@@ -17,8 +17,8 @@ async function hasIndex(conn, db, table, index) {
   return r.length > 0;
 }
 
-async function setupDatabase({ host, user, password, database }, log = console.log) {
-  const conn = await mysql.createConnection({ host, user, password, multipleStatements: true });
+async function setupDatabase({ host, port = 3306, user, password, database }, log = console.log) {
+  const conn = await mysql.createConnection({ host, port, user, password, multipleStatements: true });
   try {
     const sql = fs.readFileSync(path.join(__dirname, "..", "schema.sql"), "utf8").replace(/\bmerotutor\b/g, database);
     await conn.query(sql);
@@ -37,6 +37,15 @@ async function setupDatabase({ host, user, password, database }, log = console.l
     await addColumn("users", "token_version", "INT NOT NULL DEFAULT 0", "role");
     await addColumn("users", "email_updates", "TINYINT(1) NOT NULL DEFAULT 1", "token_version");
     await addColumn("users", "class_reminders", "TINYINT(1) NOT NULL DEFAULT 1", "email_updates");
+    await addColumn("users", "avatar_path", "VARCHAR(255) NULL", "bio");
+    const [bCol] = await conn.query(
+      "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'status'",
+      [database],
+    );
+    if (bCol.length && !String(bCol[0].COLUMN_TYPE).includes("'completed'")) {
+      await conn.query(`ALTER TABLE ${t("bookings")} MODIFY COLUMN status ENUM('pending','accepted','declined','cancelled','completed') NOT NULL DEFAULT 'pending'`);
+      log("Upgraded: added 'completed' to bookings.status");
+    }
     await addColumn("teacher_applications", "rejection_reason", "VARCHAR(500) NULL", "status");
     await addColumn("teacher_applications", "institution", "VARCHAR(150) DEFAULT ''", "qualification");
     await addColumn("teacher_applications", "field_of_study", "VARCHAR(150) DEFAULT ''", "institution");

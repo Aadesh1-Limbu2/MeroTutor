@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone VARCHAR(20) DEFAULT '',
   city VARCHAR(100) DEFAULT '',
   bio TEXT,
+  avatar_path VARCHAR(255) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -77,7 +78,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   preferred_days TEXT,
   preferred_time VARCHAR(50),
   message TEXT,
-  status ENUM('pending','accepted','declined','cancelled') NOT NULL DEFAULT 'pending',
+  status ENUM('pending','accepted','declined','cancelled','completed') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (teacher_id) REFERENCES teacher_applications(id) ON DELETE CASCADE,
@@ -106,4 +107,41 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   UNIQUE KEY uq_reset_token_hash (token_hash),
   INDEX idx_reset_user_active (user_id, used_at, expires_at)
+);
+
+CREATE TABLE IF NOT EXISTS notification_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NULL,
+  type VARCHAR(60) NOT NULL,
+  related_id INT NULL,
+  status ENUM('sent','failed','skipped') NOT NULL,
+  error_code VARCHAR(100) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  sent_at TIMESTAMP NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_notif_user_type (user_id, type, created_at),
+  INDEX idx_notif_status (status, created_at)
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  booking_id INT NOT NULL,
+  student_id INT NOT NULL,
+  teacher_id INT NOT NULL,
+  rating TINYINT NOT NULL,
+  title VARCHAR(120) DEFAULT '',
+  comment TEXT NOT NULL,
+  status ENUM('published','hidden') NOT NULL DEFAULT 'published',
+  moderated_by INT NULL,
+  moderated_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_review_booking (booking_id),
+  INDEX idx_reviews_teacher_status (teacher_id, status, created_at),
+  INDEX idx_reviews_student (student_id),
+  FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+  FOREIGN KEY (student_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (teacher_id) REFERENCES teacher_applications(id) ON DELETE CASCADE,
+  FOREIGN KEY (moderated_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5)
 );

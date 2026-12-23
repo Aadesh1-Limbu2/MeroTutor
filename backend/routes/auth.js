@@ -32,7 +32,7 @@ module.exports = ({ pool, config, limiters, mailer, sign, setAuthCookies, clearA
       throw e;
     }
     const [rows] = await pool.execute(
-      "SELECT id, name, email, role, phone, city, bio, email_updates, class_reminders, token_version FROM users WHERE email = ?",
+      "SELECT id, name, email, role, phone, city, bio, avatar_path, email_updates, class_reminders, token_version FROM users WHERE email = ?",
       [email],
     );
     const token = sign(insertId, rows[0].token_version);
@@ -44,7 +44,7 @@ module.exports = ({ pool, config, limiters, mailer, sign, setAuthCookies, clearA
     const email = clean(req.body.email, 150).toLowerCase();
     const password = typeof req.body.password === "string" ? req.body.password : "";
     const [rows] = await pool.execute(
-      "SELECT id, name, email, password, role, phone, city, bio, email_updates, class_reminders, token_version FROM users WHERE email = ?",
+      "SELECT id, name, email, password, role, phone, city, bio, avatar_path, email_updates, class_reminders, token_version FROM users WHERE email = ?",
       [email],
     );
     const user = rows[0];
@@ -85,8 +85,11 @@ module.exports = ({ pool, config, limiters, mailer, sign, setAuthCookies, clearA
       const resetUrl = `${baseOrigin}/reset-password?token=${encodeURIComponent(rawToken)}`;
       try {
         await mailer.sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl, expiresMinutes: ttl });
-      } catch {
-        // Never expose email delivery errors or reset tokens to the caller or logs.
+      } catch (err) {
+        // Log only safe error metadata; never expose reset tokens or email details to the caller.
+        if (config.nodeEnv !== "test") {
+          console.error("Password reset email failed:", err.code || err.message);
+        }
       }
     }
 

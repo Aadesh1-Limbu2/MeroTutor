@@ -1,6 +1,9 @@
+const userAvatarUrl = (r) => (r.avatar_path ? `/api/me/avatar?v=${encodeURIComponent(r.avatar_path)}` : null);
+
 const userOut = (r) => ({
   id: r.id, name: r.name, email: r.email, role: r.role || "student", phone: r.phone || "", city: r.city || "", bio: r.bio || "",
   emailUpdates: !!r.email_updates, classReminders: !!r.class_reminders,
+  avatarUrl: userAvatarUrl(r),
 });
 
 const avatarUrlFor = (r) => (r.avatar_path ? `/api/teachers/${r.id}/avatar?v=${encodeURIComponent(r.avatar_path)}` : null);

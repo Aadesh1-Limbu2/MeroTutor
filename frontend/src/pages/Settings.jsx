@@ -28,9 +28,9 @@ function Notifications() {
   };
   return (
     <>
-      <Toggle label="Email updates" hint="Application status and new features." checked={user.emailUpdates} disabled={busy} onChange={() => flip("emailUpdates")} />
+      <Toggle label="Email updates" hint="Booking updates, application status, and certificate verification." checked={user.emailUpdates} disabled={busy} onChange={() => flip("emailUpdates")} />
       <Toggle label="Class reminders" hint="Get reminded before a class starts." checked={user.classReminders} disabled={busy} onChange={() => flip("classReminders")} />
-      <p className="muted small">Your choices are saved to your account. Email delivery will use them once notifications are switched on.</p>
+      <p className="muted small">Your choices are saved to your account. Important security emails (such as password changes and resets) are always sent.</p>
       {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
     </>
   );

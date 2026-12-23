@@ -39,6 +39,7 @@ function createApp({ config, pool, mailer = createMailer(config) }) {
   app.use("/api/me", require("./routes/me")(ctx));
   app.use("/api/teachers", require("./routes/teachers")(ctx));
   app.use("/api/bookings", require("./routes/bookings")(ctx));
+  app.use("/api/reviews", require("./routes/reviews")(ctx));
   app.use("/api/admin", require("./routes/admin")(ctx));
   app.use("/api/support", require("./routes/support")(ctx));
 

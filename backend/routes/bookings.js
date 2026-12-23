@@ -3,22 +3,26 @@ const { asyncHandler } = require("../middleware/errors");
 const { withTransaction } = require("../db");
 const { DAYS, clean, toId, uniqBy } = require("../lib/utils");
 const { asList } = require("../lib/mappers");
+const { notifyUser, queueNotification } = require("../lib/notifications");
 
 const bookingBase = (r) => ({
   id: r.id, subject: r.subject, mode: r.mode, preferredDays: asList(r.preferred_days),
   preferredTime: r.preferred_time || "", message: r.message || "", status: r.status, createdAt: r.created_at,
 });
 
-// Allowed status transitions: only pending bookings can transition.
+// Allowed status transitions: pending -> accepted|declined|cancelled; accepted -> completed.
 const TRANSITIONS = {
   pending: {
     accept: { next: "accepted", actor: "teacher", message: "Booking accepted." },
     decline: { next: "declined", actor: "teacher", message: "Booking declined." },
     cancel: { next: "cancelled", actor: "student", message: "Booking cancelled." },
   },
+  accepted: {
+    complete: { next: "completed", actor: "teacher", message: "Booking marked as completed." },
+  },
 };
 
-module.exports = ({ pool, auth }) => {
+module.exports = ({ pool, config, mailer, auth }) => {
   const r = express.Router();
   r.use(auth);
 
@@ -77,6 +81,39 @@ module.exports = ({ pool, auth }) => {
       return { id: ins.insertId };
     });
     if (outcome.conflict) return res.status(409).json({ message: outcome.conflict });
+
+    const scheduleLine = `Schedule: ${days.length ? days.join(", ") : "Flexible"}${time ? ` · ${time}` : ""}`;
+    queueNotification(notifyUser({
+      pool, mailer, config,
+      userId: req.user.id,
+      type: "booking_submitted",
+      relatedId: outcome.id,
+      subject: `Booking request sent: ${course[0].name}`,
+      title: "Booking request submitted",
+      lines: [
+        `Your booking request to ${t.full_name} for ${course[0].name} (${mode}) has been submitted.`,
+        scheduleLine,
+        "Status: Pending. You will be notified once the tutor responds.",
+      ],
+      actionPath: "/profile",
+      actionLabel: "View My Bookings",
+    }));
+    queueNotification(notifyUser({
+      pool, mailer, config,
+      userId: t.user_id,
+      type: "booking_received",
+      relatedId: outcome.id,
+      subject: `New booking request: ${course[0].name}`,
+      title: "New booking request received",
+      lines: [
+        `A student sent a booking request for ${course[0].name} (${mode}).`,
+        scheduleLine,
+        "Status: Pending. Open your dashboard to accept or decline.",
+      ],
+      actionPath: "/profile",
+      actionLabel: "Review Request",
+    }));
+
     res.json({
       id: outcome.id,
       status: "pending",
@@ -88,8 +125,11 @@ module.exports = ({ pool, auth }) => {
     const [sent] = await pool.execute(
       `SELECT b.id, b.teacher_id, b.subject, b.mode, b.preferred_days, b.preferred_time, b.message, b.status, b.created_at,
               t.full_name AS t_name, t.mode AS t_mode, t.city AS t_city, t.rate AS t_rate,
-              t.email AS t_email, t.phone AS t_phone, t.status AS t_status
-       FROM bookings b JOIN teacher_applications t ON t.id = b.teacher_id
+              t.email AS t_email, t.phone AS t_phone, t.status AS t_status,
+              rv.id AS review_id, rv.rating AS review_rating, rv.title AS review_title, rv.comment AS review_comment
+       FROM bookings b
+       JOIN teacher_applications t ON t.id = b.teacher_id
+       LEFT JOIN reviews rv ON rv.booking_id = b.id
        WHERE b.student_id = ? ORDER BY b.created_at DESC, b.id DESC`, [req.user.id]);
 
     const [mine] = await pool.execute("SELECT id FROM teacher_applications WHERE user_id = ? AND status = 'approved'", [req.user.id]);
@@ -111,10 +151,11 @@ module.exports = ({ pool, auth }) => {
       isTeacher: mine.length > 0,
       sent: sent.map((x) => ({
         ...bookingBase(x),
+        review: x.review_id ? { id: x.review_id, rating: x.review_rating, title: x.review_title || "", comment: x.review_comment } : null,
         teacher: {
           id: x.teacher_id, fullName: x.t_name, mode: x.t_mode, city: x.t_city || "",
           rate: x.t_rate ?? null, listed: x.t_status === "approved",
-          ...(x.status === "accepted" ? { email: x.t_email, phone: x.t_phone || "" } : {}),
+          ...(x.status === "accepted" || x.status === "completed" ? { email: x.t_email, phone: x.t_phone || "" } : {}),
         },
       })),
       received,
@@ -124,11 +165,13 @@ module.exports = ({ pool, auth }) => {
   r.patch("/:id", asyncHandler(async (req, res) => {
     const id = toId(req.params.id), action = clean(req.body.action, 10);
     if (!id) return res.status(400).json({ message: "Invalid booking id." });
-    if (!["accept", "decline", "cancel"].includes(action)) return res.status(400).json({ message: "Action must be accept, decline or cancel." });
+    if (!["accept", "decline", "cancel", "complete"].includes(action)) return res.status(400).json({ message: "Action must be accept, decline, cancel or complete." });
 
     const result = await withTransaction(pool, async (conn) => {
       const [rows] = await conn.execute(
-        "SELECT b.id, b.student_id, b.status, t.user_id AS teacher_user_id FROM bookings b JOIN teacher_applications t ON t.id = b.teacher_id WHERE b.id = ? FOR UPDATE",
+        `SELECT b.id, b.student_id, b.subject, b.mode, b.preferred_days, b.preferred_time, b.status,
+                t.user_id AS teacher_user_id, t.full_name AS teacher_name
+         FROM bookings b JOIN teacher_applications t ON t.id = b.teacher_id WHERE b.id = ? FOR UPDATE`,
         [id]);
       if (!rows.length) return { status: 404, message: "Request not found." };
       const b = rows[0];
@@ -139,7 +182,7 @@ module.exports = ({ pool, auth }) => {
         return { status: 403, message: "Only the student can cancel a request." };
       }
       if (action !== "cancel" && !isTeacher) {
-        return { status: 403, message: "Only the tutor can accept or decline a request." };
+        return { status: 403, message: "Only the tutor can accept, decline or complete a request." };
       }
 
       const transition = TRANSITIONS[b.status]?.[action];
@@ -148,10 +191,63 @@ module.exports = ({ pool, auth }) => {
       }
 
       await conn.execute("UPDATE bookings SET status = ? WHERE id = ?", [transition.next, id]);
-      return { status: 200, next: transition.next, message: transition.message };
+      return { status: 200, next: transition.next, message: transition.message, booking: b };
     });
 
     if (result.status !== 200) return res.status(result.status).json({ message: result.message });
+
+    const b = result.booking;
+    const days = asList(b.preferred_days);
+    const scheduleLine = `Schedule: ${days.length ? days.join(", ") : "Flexible"}${b.preferred_time ? ` · ${b.preferred_time}` : ""}`;
+    if (result.next === "accepted") {
+      queueNotification(notifyUser({
+        pool, mailer, config, userId: b.student_id, type: "booking_accepted", relatedId: id,
+        subject: `Booking accepted: ${b.subject}`,
+        title: "Your booking was accepted",
+        lines: [
+          `${b.teacher_name} accepted your ${b.subject} (${b.mode}) booking request.`,
+          scheduleLine,
+          "Status: Accepted. Open your dashboard to view your tutor's contact details.",
+        ],
+        actionPath: "/profile", actionLabel: "View Booking Details",
+      }));
+    } else if (result.next === "declined") {
+      queueNotification(notifyUser({
+        pool, mailer, config, userId: b.student_id, type: "booking_declined", relatedId: id,
+        subject: `Booking declined: ${b.subject}`,
+        title: "Your booking was declined",
+        lines: [
+          `${b.teacher_name} declined your ${b.subject} (${b.mode}) booking request.`,
+          scheduleLine,
+          "Status: Declined. You can browse other tutors or send a new request.",
+        ],
+        actionPath: "/tutors", actionLabel: "Find Another Tutor",
+      }));
+    } else if (result.next === "cancelled") {
+      queueNotification(notifyUser({
+        pool, mailer, config, userId: b.student_id, type: "booking_cancelled", relatedId: id,
+        subject: `Booking cancelled: ${b.subject}`,
+        title: "Booking cancelled",
+        lines: [
+          `Your ${b.subject} (${b.mode}) booking request with ${b.teacher_name} has been cancelled.`,
+          scheduleLine,
+          "Status: Cancelled.",
+        ],
+        actionPath: "/profile", actionLabel: "View My Bookings",
+      }));
+      queueNotification(notifyUser({
+        pool, mailer, config, userId: b.teacher_user_id, type: "booking_cancelled_by_student", relatedId: id,
+        subject: `Booking cancelled by student: ${b.subject}`,
+        title: "Booking request cancelled",
+        lines: [
+          `A student cancelled their ${b.subject} (${b.mode}) booking request.`,
+          scheduleLine,
+          "Status: Cancelled.",
+        ],
+        actionPath: "/profile", actionLabel: "Open Dashboard",
+      }));
+    }
+
     res.json({ id, status: result.next, message: result.message });
   }));
 

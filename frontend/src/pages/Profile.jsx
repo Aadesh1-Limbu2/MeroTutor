@@ -5,11 +5,12 @@ import { api, apiUpload, apiUrl } from "../api.js";
 import RequireAuth from "../components/RequireAuth.jsx";
 import TeacherForm from "../components/TeacherForm.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import { StarDisplay, StarInput } from "../components/StarRating.jsx";
 import { MODE_LABEL } from "./Tutors.jsx";
 
 const when = (d) => (d ? new Date(d).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
-const STATUS_LABEL = { pending: "Pending", accepted: "Accepted", declined: "Declined", cancelled: "Cancelled" };
-const HISTORY_TABS = ["all", "pending", "accepted", "declined", "cancelled"];
+const STATUS_LABEL = { pending: "Pending", accepted: "Accepted", completed: "Completed", declined: "Declined", cancelled: "Cancelled" };
+const HISTORY_TABS = ["all", "pending", "accepted", "completed", "declined", "cancelled"];
 
 function BookingCard({ b, who, contact, children }) {
   return (
@@ -47,6 +48,12 @@ function Content() {
   const [editing, setEditing] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingCert, setUploadingCert] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState(null); // { file, previewUrl }
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState({ type: "", text: "" });
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false);
+  const [reviewDraft, setReviewDraft] = useState(null); // { bookingId, reviewId, rating, title, comment }
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   const [bookings, setBookings] = useState(null);
   const [bMsg, setBMsg] = useState({ type: "", text: "" });
@@ -67,6 +74,63 @@ function Content() {
   }, [token]);
   useEffect(() => { loadTeacher(); loadBookings(); }, [loadTeacher, loadBookings]);
 
+  useEffect(() => {
+    return () => {
+      if (selectedPhoto?.previewUrl) URL.revokeObjectURL(selectedPhoto.previewUrl);
+    };
+  }, [selectedPhoto]);
+
+  const onSelectPhoto = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setPhotoMsg({ type: "", text: "" });
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      return setPhotoMsg({ type: "error", text: "Profile photo must be JPG, JPEG, PNG, or WebP." });
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return setPhotoMsg({ type: "error", text: "Profile photo must be 5 MB or smaller." });
+    }
+    if (selectedPhoto?.previewUrl) URL.revokeObjectURL(selectedPhoto.previewUrl);
+    setSelectedPhoto({ file, previewUrl: URL.createObjectURL(file) });
+  };
+
+  const cancelPhotoPreview = () => {
+    if (selectedPhoto?.previewUrl) URL.revokeObjectURL(selectedPhoto.previewUrl);
+    setSelectedPhoto(null);
+    setPhotoMsg({ type: "", text: "" });
+  };
+
+  const confirmUploadPhoto = async () => {
+    if (!selectedPhoto || photoBusy) return;
+    setPhotoBusy(true); setPhotoMsg({ type: "", text: "" });
+    try {
+      const res = await apiUpload("/me/avatar", selectedPhoto.file, { token });
+      if (res?.user) setUser(res.user);
+      if (selectedPhoto.previewUrl) URL.revokeObjectURL(selectedPhoto.previewUrl);
+      setSelectedPhoto(null);
+      setPhotoMsg({ type: "ok", text: "Profile photo updated." });
+    } catch (err) {
+      setPhotoMsg({ type: "error", text: err.message });
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    setConfirmRemovePhoto(false);
+    setPhotoBusy(true); setPhotoMsg({ type: "", text: "" });
+    try {
+      const res = await api("/me/avatar", { method: "DELETE", token });
+      if (res?.user) setUser(res.user);
+      setPhotoMsg({ type: "ok", text: "Profile photo removed." });
+    } catch (err) {
+      setPhotoMsg({ type: "error", text: err.message });
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const save = async (e) => {
     e.preventDefault();
@@ -83,9 +147,39 @@ function Content() {
     setBusyId(id); setBMsg({ type: "", text: "" }); setConfirmAction(null);
     try {
       const res = await api(`/bookings/${id}`, { method: "PATCH", token, body: { action } });
-      setBMsg({ type: "ok", text: res?.message || `Request ${{ accept: "accepted", decline: "declined", cancel: "cancelled" }[action]}.` });
+      setBMsg({ type: "ok", text: res?.message || `Request ${{ accept: "accepted", decline: "declined", cancel: "cancelled", complete: "completed" }[action]}.` });
     } catch (err) { setBMsg({ type: "error", text: err.message }); }
     finally { setBusyId(null); loadBookings(); }
+  };
+
+  const submitReview = async (e) => {
+    e.preventDefault();
+    if (!reviewDraft || reviewBusy) return;
+    if (reviewDraft.comment.trim().length < 10) {
+      return setBMsg({ type: "error", text: "Review must be at least 10 characters." });
+    }
+    setReviewBusy(true); setBMsg({ type: "", text: "" });
+    try {
+      if (reviewDraft.reviewId) {
+        const res = await api(`/reviews/${reviewDraft.reviewId}`, {
+          method: "PUT", token,
+          body: { rating: reviewDraft.rating, title: reviewDraft.title, comment: reviewDraft.comment },
+        });
+        setBMsg({ type: "ok", text: res?.message || "Review updated." });
+      } else {
+        const res = await api("/reviews", {
+          method: "POST", token,
+          body: { bookingId: reviewDraft.bookingId, rating: reviewDraft.rating, title: reviewDraft.title, comment: reviewDraft.comment },
+        });
+        setBMsg({ type: "ok", text: res?.message || "Thank you! Your review has been published." });
+      }
+      setReviewDraft(null);
+      loadBookings();
+    } catch (err) {
+      setBMsg({ type: "error", text: err.message });
+    } finally {
+      setReviewBusy(false);
+    }
   };
 
   const saveTeacher = async (payload) => {
@@ -140,14 +234,50 @@ function Content() {
   return (
     <div className="container narrow section">
       <div className="profile-head">
-        {teacher?.avatarUrl
-          ? <img className="avatar lg avatar-img" src={apiUrl(teacher.avatarUrl)} alt={`${user.name} profile`} />
-          : <span className="avatar lg">{user.name?.[0]?.toUpperCase()}</span>}
+        {selectedPhoto?.previewUrl
+          ? <img className="avatar lg avatar-img" src={selectedPhoto.previewUrl} alt="Preview of new profile photo" />
+          : (user.avatarUrl || teacher?.avatarUrl)
+            ? <img className="avatar lg avatar-img" src={apiUrl(user.avatarUrl || teacher.avatarUrl)} alt={`${user.name} profile`} />
+            : <span className="avatar lg">{user.name?.[0]?.toUpperCase()}</span>}
         <div>
           <h1>{user.name}</h1>
           <p className="muted">{user.email}{user.role !== "student" && <> · <span className="pill approved">{user.role}</span></>}</p>
+          <div className="row" style={{ gap: ".5rem", marginTop: ".5rem" }}>
+            <label className="btn btn-ghost btn-sm" style={{ margin: 0 }}>
+              {user.avatarUrl ? "Change photo" : "Upload photo"}
+              <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden disabled={photoBusy} onChange={onSelectPhoto} />
+            </label>
+            {selectedPhoto && (
+              <>
+                <button type="button" className="btn btn-sm" disabled={photoBusy} onClick={confirmUploadPhoto}>
+                  {photoBusy ? "Uploading..." : "Save photo"}
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={photoBusy} onClick={cancelPhotoPreview}>
+                  Cancel
+                </button>
+              </>
+            )}
+            {!selectedPhoto && user.avatarUrl && (
+              <button type="button" className="btn btn-ghost btn-sm danger" disabled={photoBusy} onClick={() => setConfirmRemovePhoto(true)}>
+                {photoBusy ? "Removing..." : "Remove photo"}
+              </button>
+            )}
+          </div>
+          <small className="muted" style={{ display: "block", marginTop: ".3rem" }}>JPG, JPEG, PNG, or WebP · Max 5 MB</small>
+          {photoMsg.text && <p className={`alert ${photoMsg.type}`} style={{ marginTop: ".5rem", marginBottom: 0 }}>{photoMsg.text}</p>}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmRemovePhoto}
+        title="Remove profile photo?"
+        message="Your profile will return to the default initial avatar."
+        confirmLabel="Yes, remove photo"
+        cancelLabel="Keep photo"
+        busy={photoBusy}
+        onCancel={() => setConfirmRemovePhoto(false)}
+        onConfirm={removePhoto}
+      />
 
       <form className="form panel" onSubmit={save}>
         <div className="two">
@@ -338,6 +468,22 @@ function Content() {
                     {b.status === "accepted" && (
                       <p className="alert ok">Accepted. Contact your tutor: {b.teacher.email}{b.teacher.phone ? ` · ${b.teacher.phone}` : ""}</p>
                     )}
+                    {b.status === "completed" && b.review && reviewDraft?.bookingId !== b.id && (
+                      <div className="muted small" style={{ marginBottom: ".5rem" }}>
+                        <StarDisplay rating={b.review.rating} size={14} /> {b.review.title && <strong>{b.review.title} — </strong>}{b.review.comment}
+                      </div>
+                    )}
+                    {b.status === "completed" && reviewDraft?.bookingId === b.id && (
+                      <form className="form" style={{ marginTop: ".5rem" }} onSubmit={submitReview}>
+                        <label>Your rating<StarInput value={reviewDraft.rating} onChange={(r) => setReviewDraft({ ...reviewDraft, rating: r })} /></label>
+                        <label>Title (optional)<input maxLength={120} value={reviewDraft.title} onChange={(e) => setReviewDraft({ ...reviewDraft, title: e.target.value })} placeholder="e.g. Clear and patient tutor" /></label>
+                        <label>Review<textarea rows="3" minLength={10} maxLength={1500} required value={reviewDraft.comment} onChange={(e) => setReviewDraft({ ...reviewDraft, comment: e.target.value })} placeholder="Share your learning experience (min 10 characters)." /></label>
+                        <div className="row">
+                          <button type="submit" className="btn btn-sm" disabled={reviewBusy}>{reviewBusy ? "Saving..." : reviewDraft.reviewId ? "Update review" : "Submit review"}</button>
+                          <button type="button" className="btn btn-ghost btn-sm" disabled={reviewBusy} onClick={() => setReviewDraft(null)}>Cancel</button>
+                        </div>
+                      </form>
+                    )}
                     {b.status === "declined" && (
                       <p className="muted small">This request was declined by the tutor. You can send a new request or choose another tutor.</p>
                     )}
@@ -347,6 +493,17 @@ function Content() {
                   <button type="button" className="btn btn-ghost btn-sm danger" disabled={busyId === b.id}
                     onClick={() => setConfirmAction({ id: b.id, action: "cancel", label: `${b.subject} with ${b.teacher.fullName}` })}>
                     Cancel request
+                  </button>
+                )}
+                {b.status === "completed" && reviewDraft?.bookingId !== b.id && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReviewDraft({
+                    bookingId: b.id,
+                    reviewId: b.review?.id || null,
+                    rating: b.review?.rating || 5,
+                    title: b.review?.title || "",
+                    comment: b.review?.comment || "",
+                  })}>
+                    {b.review ? "Edit review" : "Write a review"}
                   </button>
                 )}
               </BookingCard>
@@ -369,6 +526,9 @@ function Content() {
                           Decline
                         </button>
                       </>
+                    )}
+                    {b.status === "accepted" && (
+                      <button type="button" className="btn btn-sm" disabled={busyId === b.id} onClick={() => act(b.id, "complete")}>Mark completed</button>
                     )}
                   </BookingCard>
                 ))}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
+import { apiUrl } from "../api.js";
 import Icon from "./Icons.jsx";
 import ConfirmDialog from "./ConfirmDialog.jsx";
 
@@ -43,7 +44,9 @@ export default function Navbar() {
             {user ? (
               <>
                 <Link to="/profile" className="avatar-link" onClick={close} title="Open your profile" aria-label={`Open profile of ${user.name}`}>
-                  <span className="avatar sm">{user.name?.[0]?.toUpperCase()}</span>
+                  {user.avatarUrl
+                    ? <img className="avatar sm avatar-img" src={apiUrl(user.avatarUrl)} alt={`${user.name} profile`} />
+                    : <span className="avatar sm">{user.name?.[0]?.toUpperCase()}</span>}
                   <span>{user.name.split(" ")[0]}</span>
                   {user.role && <span className="role-pill">{user.role}</span>}
                 </Link>

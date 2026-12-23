@@ -6,10 +6,11 @@ const { MODES, clean, toId, likeEsc, parsePaging, pageOut } = require("../lib/ut
 const { teacherOut, publicTeacher } = require("../lib/mappers");
 const { attachLists, saveLists, parseTeacher, changedSensitiveFields } = require("../lib/teacherData");
 const { AVATAR_MAX_BYTES, CERT_MAX_BYTES, safeResolve, saveUpload, removeUpload, mimeForFile } = require("../lib/uploads");
+const { notifyUser, notifyAdmins, queueNotification } = require("../lib/notifications");
 
 const EDU_FIELDS = new Set(["qualification", "institution", "fieldOfStudy", "graduationYear"]);
 
-module.exports = ({ pool, config, auth, optionalAuth }) => {
+module.exports = ({ pool, config, mailer, auth, optionalAuth }) => {
   const r = express.Router();
   const rawAvatar = express.raw({ type: "*/*", limit: AVATAR_MAX_BYTES + 1024 });
   const rawCert = express.raw({ type: "*/*", limit: CERT_MAX_BYTES + 1024 });
@@ -47,6 +48,25 @@ module.exports = ({ pool, config, auth, optionalAuth }) => {
       if (e.code === "ER_DUP_ENTRY") id = null; else throw e;
     }
     if (!id) return res.status(409).json({ message: "You already applied. Check your profile for the status." });
+    queueNotification(notifyUser({
+      pool, mailer, config, userId: req.user.id, type: "teacher_application_submitted", relatedId: id,
+      subject: "Teacher application submitted",
+      title: "We received your teacher application",
+      lines: [
+        "Thank you for applying to teach on MeroTutor.",
+        "Status: Pending review. An administrator will review your application and notify you once a decision is made.",
+      ],
+      actionPath: "/profile", actionLabel: "View Application Status",
+    }));
+    queueNotification(notifyAdmins({
+      pool, mailer, config, type: "admin_new_teacher_application", relatedId: id,
+      subject: `New teacher application: ${d.fullName}`,
+      title: "New teacher application needs review",
+      lines: [
+        `${d.fullName} submitted a teacher application for: ${d.courses.join(", ")}.`,
+        "Open the Admin dashboard to review and approve or reject it.",
+      ],
+    }));
     const [rows] = await pool.execute("SELECT * FROM teacher_applications WHERE id = ?", [id]);
     res.json(teacherOut((await attachLists(pool, rows))[0]));
   }));
@@ -129,6 +149,17 @@ module.exports = ({ pool, config, auth, optionalAuth }) => {
       [saved.filename, certName, found[0].id],
     );
     if (found[0].certificate_path) removeUpload(config.uploadDir, "certificates", found[0].certificate_path);
+
+    queueNotification(notifyUser({
+      pool, mailer, config, userId: req.user.id, type: "certificate_submitted", relatedId: found[0].id,
+      subject: "Certificate submitted for verification",
+      title: "Certificate received",
+      lines: [
+        "Your educational certificate has been securely submitted for verification.",
+        "Status: Pending admin review. You will be notified once a decision is made.",
+      ],
+      actionPath: "/profile", actionLabel: "View Verification Status",
+    }));
 
     const [rows] = await pool.execute("SELECT * FROM teacher_applications WHERE id = ?", [found[0].id]);
     res.json(teacherOut((await attachLists(pool, rows))[0]));

@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
 import { api, apiUrl } from "../api.js";
 import Icon from "../components/Icons.jsx";
+import Pager from "../components/Pager.jsx";
+import { StarDisplay } from "../components/StarRating.jsx";
 import { DAYS } from "../components/TeacherForm.jsx";
 import { MODE_LABEL } from "./Tutors.jsx";
 
@@ -17,6 +19,8 @@ export default function TutorDetail() {
   const [form, setForm] = useState({ subject: "", mode: "online", preferredDays: [], preferredTime: "", message: "" });
   const [msg, setMsg] = useState({ type: "", text: "" });
   const [busy, setBusy] = useState(false);
+  const [revPage, setRevPage] = useState(1);
+  const [reviews, setReviews] = useState({ loading: true, error: "", data: null });
 
   useEffect(() => {
     setLoading(true); setError(""); setT(null);
@@ -28,6 +32,15 @@ export default function TutorDetail() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [id, token]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setReviews((r) => ({ ...r, loading: true, error: "" }));
+    api(`/reviews/teacher/${id}?page=${revPage}&limit=5`)
+      .then((d) => { if (!cancelled) setReviews({ loading: false, error: "", data: d }); })
+      .catch((e) => { if (!cancelled) setReviews({ loading: false, error: e.message, data: null }); });
+    return () => { cancelled = true; };
+  }, [id, revPage]);
 
   if (loading) return <div className="container section">Loading...</div>;
   if (error || !t)
@@ -96,6 +109,57 @@ export default function TutorDetail() {
               {t.languages && <div><dt>Languages</dt><dd>{t.languages}</dd></div>}
               <div><dt>Available days</dt><dd>{t.availability.length ? <span className="mini-days">{t.availability.map((d) => <span key={d}>{d}</span>)}</span> : "Not set"}</dd></div>
             </dl>
+          </div>
+
+          <div className="panel">
+            <h2>Student reviews</h2>
+            {reviews.loading && <p className="muted">Loading reviews...</p>}
+            {reviews.error && <p className="alert error">{reviews.error}</p>}
+            {!reviews.loading && !reviews.error && reviews.data && (
+              <>
+                {reviews.data.summary.totalReviews === 0 ? (
+                  <p className="muted">No reviews yet. Students can leave a review after completing a booking with {t.fullName.split(" ")[0]}.</p>
+                ) : (
+                  <>
+                    <div className="review-summary">
+                      <div className="review-avg">
+                        <b>{reviews.data.summary.averageRating.toFixed(1)}</b>
+                        <StarDisplay rating={reviews.data.summary.averageRating} size={18} />
+                        <small className="muted" style={{ display: "block", marginTop: ".2rem" }}>
+                          {reviews.data.summary.totalReviews} review{reviews.data.summary.totalReviews === 1 ? "" : "s"}
+                        </small>
+                      </div>
+                      <div className="rating-bars">
+                        {[5, 4, 3, 2, 1].map((star) => {
+                          const count = reviews.data.summary.distribution[star] || 0;
+                          const pct = reviews.data.summary.totalReviews ? (count / reviews.data.summary.totalReviews) * 100 : 0;
+                          return (
+                            <div className="rating-bar-row" key={star}>
+                              <span>{star} ★</span>
+                              <div className="rating-bar-track"><div className="rating-bar-fill" style={{ width: `${pct}%` }} /></div>
+                              <span>{count}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {reviews.data.items.map((rv) => (
+                      <article className="review-card" key={rv.id}>
+                        <div className="app-head">
+                          <div>
+                            <strong>{rv.title || rv.studentName}</strong>
+                            <small style={{ display: "block" }}>{rv.studentName} · {new Date(rv.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small>
+                          </div>
+                          <StarDisplay rating={rv.rating} size={15} />
+                        </div>
+                        <p style={{ marginBottom: 0 }}>{rv.comment}</p>
+                      </article>
+                    ))}
+                    <Pager page={revPage} totalPages={reviews.data.totalPages} onPage={setRevPage} />
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
 

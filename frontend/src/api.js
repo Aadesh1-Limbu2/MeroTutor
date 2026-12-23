@@ -64,16 +64,22 @@ export async function api(path, { method = "GET", body, token } = {}) {
     err.status = 0;
     throw err;
   }
+  const contentType = res.headers?.get?.("content-type") || "";
+  const isJson = contentType.includes("application/json");
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const err = new Error(data?.message || (res.status >= 500 || res.status === 404
-      ? "Cannot reach the backend API. Make sure the backend server is running and VITE_API_URL is configured."
+      ? (import.meta.env.DEV
+        ? "Cannot reach the local backend API. Make sure the backend server is running on http://localhost:5000."
+        : "Cannot reach the backend API. Make sure the backend server is running and VITE_API_URL is configured.")
       : "Something went wrong."));
     err.status = res.status;
     throw err;
   }
-  if (res.status !== 204 && data === null) {
-    const err = new Error("Backend API is not reachable (received non-JSON response). Configure VITE_API_URL to point to your backend server.");
+  if (res.status !== 204 && !isJson && data === null) {
+    const err = new Error(import.meta.env.DEV
+      ? "Backend API returned a non-JSON response. Make sure the backend server is running on http://localhost:5000."
+      : "Backend API is not reachable (received non-JSON response). Configure VITE_API_URL to point to your backend server.");
     err.status = 0;
     throw err;
   }

@@ -3,6 +3,7 @@ import { useAuth } from "../AuthContext.jsx";
 import { api, apiUrl } from "../api.js";
 import Pager from "../components/Pager.jsx";
 import RequireAuth from "../components/RequireAuth.jsx";
+import { StarDisplay } from "../components/StarRating.jsx";
 import { MODE_LABEL } from "./Tutors.jsx";
 
 const STATUS_TABS = [["pending", "Pending"], ["approved", "Approved"], ["rejected", "Rejected"], ["", "All"]];
@@ -192,6 +193,75 @@ function SupportInbox({ token }) {
   );
 }
 
+function ReviewModeration({ token }) {
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState({ items: [], total: 0, totalPages: 1 });
+  const [fetching, setFetching] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [msg, setMsg] = useState({ type: "", text: "" });
+
+  const load = useCallback(() => {
+    setFetching(true);
+    api(`/admin/reviews?page=${page}&limit=${PAGE_SIZE}${statusFilter ? `&status=${statusFilter}` : ""}`, { token })
+      .then(setData)
+      .catch((e) => setMsg({ type: "error", text: e.message }))
+      .finally(() => setFetching(false));
+  }, [page, statusFilter, token]);
+  useEffect(() => { load(); }, [load]);
+
+  const setStatus = async (id, status) => {
+    setBusyId(id); setMsg({ type: "", text: "" });
+    try {
+      await api(`/admin/reviews/${id}/status`, { method: "PATCH", token, body: { status } });
+      setMsg({ type: "ok", text: `Review ${status === "hidden" ? "hidden" : "restored"}.` });
+      load();
+    } catch (e) { setMsg({ type: "error", text: e.message }); }
+    finally { setBusyId(null); }
+  };
+
+  return (
+    <>
+      <p className="muted">Moderate student reviews. Hidden reviews are excluded from public teacher ratings.</p>
+      <div className="tabs" role="tablist">
+        {[["", "All"], ["published", "Published"], ["hidden", "Hidden"]].map(([v, l]) => (
+          <button key={l} role="tab" aria-selected={statusFilter === v} className={`tab ${statusFilter === v ? "on" : ""}`}
+            onClick={() => { setStatusFilter(v); setPage(1); }}>{l}</button>
+        ))}
+      </div>
+      {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
+      {fetching && <p className="muted">Loading reviews...</p>}
+      {!fetching && data.items.length === 0 && <div className="panel center-panel"><p className="muted">No reviews found.</p></div>}
+      {data.items.map((rv) => (
+        <article className="panel app-card" key={rv.id}>
+          <div className="app-head">
+            <div>
+              <h3>{rv.title || `${rv.rating}-star review`}</h3>
+              <small>{rv.studentName} → {rv.teacherName} · {when(rv.createdAt)}</small>
+            </div>
+            <div className="row" style={{ gap: ".5rem" }}>
+              <StarDisplay rating={rv.rating} size={14} />
+              <span className={`pill ${rv.status}`}>{rv.status}</span>
+            </div>
+          </div>
+          <p className="quote">{rv.comment}</p>
+          {rv.moderatorName && (
+            <p className="muted small">Moderated by {rv.moderatorName}{rv.moderatedAt ? ` · ${when(rv.moderatedAt)}` : ""}</p>
+          )}
+          <div className="row">
+            {rv.status === "published" ? (
+              <button className="btn btn-ghost btn-sm danger" disabled={busyId === rv.id} onClick={() => setStatus(rv.id, "hidden")}>Hide review</button>
+            ) : (
+              <button className="btn btn-sm" disabled={busyId === rv.id} onClick={() => setStatus(rv.id, "published")}>Restore review</button>
+            )}
+          </div>
+        </article>
+      ))}
+      <Pager page={page} totalPages={data.totalPages} onPage={setPage} />
+    </>
+  );
+}
+
 function Content() {
   const { token, user } = useAuth();
   const [view, setView] = useState("applications");
@@ -209,9 +279,12 @@ function Content() {
       <h1>Admin</h1>
       <div className="tabs view-tabs" role="tablist">
         <button role="tab" aria-selected={view === "applications"} className={`tab ${view === "applications" ? "on" : ""}`} onClick={() => setView("applications")}>Teacher applications</button>
+        <button role="tab" aria-selected={view === "reviews"} className={`tab ${view === "reviews" ? "on" : ""}`} onClick={() => setView("reviews")}>Reviews</button>
         <button role="tab" aria-selected={view === "support"} className={`tab ${view === "support" ? "on" : ""}`} onClick={() => setView("support")}>Support inbox</button>
       </div>
-      {view === "applications" ? <Applications token={token} /> : <SupportInbox token={token} />}
+      {view === "applications" && <Applications token={token} />}
+      {view === "reviews" && <ReviewModeration token={token} />}
+      {view === "support" && <SupportInbox token={token} />}
     </div>
   );
 }

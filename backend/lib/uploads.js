@@ -3,6 +3,7 @@ const path = require("path");
 const crypto = require("crypto");
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+const PROFILE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const CERT_MAX_BYTES = 5 * 1024 * 1024;
 
 const MIME_MAP = {
@@ -79,6 +80,7 @@ function mimeForFile(filename) {
 
 module.exports = {
   AVATAR_MAX_BYTES,
+  PROFILE_IMAGE_MAX_BYTES,
   CERT_MAX_BYTES,
   detectFileType,
   safeResolve,

@@ -79,4 +79,23 @@ describe("Profile booking workflow", () => {
     await waitFor(() => expect(api).toHaveBeenCalledWith("/bookings/10", { method: "PATCH", token: "cookie", body: { action: "cancel" } }));
     expect(await screen.findByText("Booking cancelled.")).toBeInTheDocument();
   });
+
+  it("shows remove photo confirmation when user has an avatarUrl", async () => {
+    mockAuth.user = { ...mockAuth.user, avatarUrl: "/api/me/avatar?v=test.png" };
+    api.mockImplementation((path, opts) => {
+      if (path === "/teachers/mine") return Promise.resolve(null);
+      if (path === "/bookings/mine") return Promise.resolve(BOOKINGS);
+      if (path === "/me/avatar" && opts?.method === "DELETE") {
+        return Promise.resolve({ avatarUrl: null, user: { ...mockAuth.user, avatarUrl: null } });
+      }
+      return Promise.resolve({});
+    });
+
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Profile /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole("button", { name: "Remove photo" }));
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Yes, remove photo" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/me/avatar", { method: "DELETE", token: "cookie" }));
+    expect(await screen.findByText("Profile photo removed.")).toBeInTheDocument();
+  });
 });
