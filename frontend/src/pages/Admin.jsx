@@ -60,10 +60,11 @@ function Applications({ token }) {
 
   return (
     <>
-      <p className="muted">Approve applications to make teachers visible in Find Tutors.</p>
-      <div className="stats-grid" aria-label="Applications summary">
-        <div className="stat-card"><b>{data.total}</b><small>{tab ? `${tab[0].toUpperCase()}${tab.slice(1)} Applications` : "Total Applications"}</small></div>
-        <div className="stat-card"><b>{data.items.length}</b><small>Shown on Page {page}</small></div>
+      <div className="admin-summary-row" aria-label="Applications summary">
+        <div className="admin-stat-card">
+          <b>{data.total}</b>
+          <small>{tab ? `${tab[0].toUpperCase()}${tab.slice(1)} applications` : "Total applications"}</small>
+        </div>
       </div>
       <div className="tabs" role="tablist">
         {STATUS_TABS.map(([v, l]) => (

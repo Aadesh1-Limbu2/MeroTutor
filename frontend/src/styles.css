@@ -276,8 +276,8 @@ a.chip:hover { background: var(--tint); border-color: #b8c4f5; transform: transl
 .facts dd { margin: 0; text-align: right; }
 h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
 
-.tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 1rem 0; }
-.tab { font: inherit; font-weight: 700; padding: .5rem 1.1rem; border-radius: 99px; border: 1px solid #cdd7ee; background: #fff; color: var(--muted); cursor: pointer; }
+.tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+.tab { font: inherit; font-size: .88rem; font-weight: 700; padding: .45rem 1rem; border-radius: 99px; border: 1px solid transparent; background: var(--tint); color: var(--primary); cursor: pointer; }
 .tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
 .app-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
 .app-head h2, .app-head h3 { margin: 0; }
@@ -813,3 +813,12 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
 @media (max-width: 640px) {
   .teach-hero { padding: 28px 22px; }
 }
+
+/* ---------- 12–14 Admin Pages ---------- */
+.admin-summary-row { display: flex; gap: 16px; margin: 14px 0 8px; }
+.admin-stat-card {
+  background: #fdf3dc; border: 1px solid #f5dfa8; border-radius: 14px;
+  padding: 16px 22px; min-width: 220px;
+}
+.admin-stat-card b { display: block; font-size: 1.45rem; line-height: 1.15; color: var(--ink); font-weight: 800; }
+.admin-stat-card small { display: block; font-size: .92rem; font-weight: 700; color: var(--ink); margin-top: 2px; }
