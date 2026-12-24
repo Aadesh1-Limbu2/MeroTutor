@@ -541,6 +541,9 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
   display: inline-grid; place-items: center; padding: 6px 13px; border-radius: 99px;
   background: var(--primary); color: #fff; font-weight: 800; font-size: .85rem; line-height: 1;
 }
+.logo-img {
+  width: 34px; height: 34px; border-radius: 99px; object-fit: cover; display: block;
+}
 .brand-name { font-size: 1.25rem; font-weight: 800; color: var(--primary); letter-spacing: -0.02em; }
 
 .home-wrap { background: var(--bg); }

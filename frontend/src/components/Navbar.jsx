@@ -33,7 +33,7 @@ export default function Navbar() {
     <header className="nav">
       <div className="nav-inner">
         <Link to="/" className="brand" onClick={close}>
-          <span className="logo-pill">M</span>
+          <img src="/logo.jpeg" alt="MeroTutor logo" className="logo-img" />
           <span className="brand-name">MeroTutor</span>
         </Link>
         <button type="button" className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
