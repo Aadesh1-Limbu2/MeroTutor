@@ -298,38 +298,16 @@ export default function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <span className="badge">Nepal&apos;s 1-on-1 tutoring platform</span>
-            <h1>Find the right tutor for every subject</h1>
-            <p className="lead">Admin-reviewed tutors, online from home or in person.</p>
+            <h1>Learn from the right tutor. Teach what you know.</h1>
+            <p className="lead">A simple platform that organises teaching in one place.</p>
             <div className="row">
               <Link className="btn btn-lg" to="/tutors">Find Tutors</Link>
-              <Link className="btn btn-ghost btn-lg" to="/signup">Create Account</Link>
-            </div>
-            <div className="hero-stats">
-              <div className="hero-stat">
-                <b>{featured.loading ? "—" : featured.total}</b>
-                <small>Approved tutors</small>
-              </div>
-              <div className="hero-stat">
-                <b>Online &amp; Home</b>
-                <small>Flexible classes</small>
-              </div>
-              <div className="hero-stat">
-                <b>Admin Reviewed</b>
-                <small>Verified profiles</small>
-              </div>
+              <Link className="btn btn-outline btn-lg" to="/signup">Create Account</Link>
             </div>
           </div>
 
-          <div className="hero-visual" aria-hidden="true">
-            <div className="hero-summary-card">
-              <h3>1-on-1 personalised classes</h3>
-              <p className="muted small" style={{ marginBottom: "1rem" }}>Direct booking &amp; verified reviews</p>
-              <div className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: ".6rem" }}>
-                <span className="verified-badge"><Icon name="check" size={14} /> Admin-reviewed certificates</span>
-                <span className="verified-badge">Choose your days &amp; time</span>
-              </div>
-            </div>
+          <div className="hero-visual">
+            <img src="/logo.jpeg" alt="MeroTutor emblem" className="hero-logo-art" />
           </div>
         </div>
       </section>

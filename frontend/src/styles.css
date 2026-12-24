@@ -78,6 +78,8 @@ a { color: var(--primary-dark); }
 .btn:disabled { opacity: .6; cursor: not-allowed; }
 .btn-ghost { background: var(--surface); color: var(--primary); border-color: var(--line); box-shadow: none; }
 .btn-ghost:hover { background: var(--tint); border-color: var(--line); color: var(--primary-dark); box-shadow: none; }
+.btn-outline { background: var(--surface); color: var(--primary); border-color: var(--primary); box-shadow: none; }
+.btn-outline:hover { background: var(--tint); border-color: var(--primary); color: var(--primary-dark); box-shadow: none; }
 .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--primary); }
 .btn-accent:hover { background: #e39a2b; border-color: #e39a2b; color: var(--primary); }
 .btn-sm { padding: .45rem .95rem; font-size: .92rem; }
@@ -89,19 +91,19 @@ a { color: var(--primary-dark); }
 .full { width: 100%; }
 
 /* ---------- hero ---------- */
-.hero { position: relative; overflow: hidden; padding: 4.5rem 0 4rem; background: linear-gradient(180deg, #eef1ff 0%, #f6f8ff 100%); }
+.hero { position: relative; overflow: hidden; padding: 3rem 0 2.25rem; background: var(--bg); }
 .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; pointer-events: none; }
 .b1 { width: 360px; height: 360px; background: #c6d0ff; top: -120px; left: -80px; }
 .b2 { width: 320px; height: 320px; background: #bff0e8; bottom: -120px; right: 5%; }
-.hero-grid { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: 3rem; align-items: center; }
+.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 2.5rem; align-items: center; }
 .badge { display: inline-flex; align-items: center; gap: .4rem; background: var(--sun-tint); border: 0; color: var(--primary); font-weight: 700; font-size: .82rem; padding: .42rem .9rem; border-radius: 99px; margin-bottom: 1.2rem; box-shadow: none; }
 .hl { background: linear-gradient(transparent 62%, #ffe08a 62%); padding: 0 .1em; }
-.hero .lead { margin: 1rem 0 1.6rem; }
+.hero .lead { margin: .85rem 0 1.4rem; }
 .trust { list-style: none; padding: 0; margin: 1.6rem 0 0; display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; color: var(--muted); font-weight: 600; font-size: .95rem; }
 .trust li, .perks li { display: flex; align-items: center; gap: .35rem; }
 .trust svg, .perks svg { color: var(--mint); }
 
-.hero-visual { position: relative; min-height: 340px; }
+.hero-visual { position: relative; display: flex; justify-content: flex-end; align-items: center; }
 .vcard { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-lg); padding: 1.1rem 1.2rem; }
 .vcard small { display: block; color: var(--muted); }
 .vcard.main { position: absolute; top: 20px; left: 0; right: 40px; }
@@ -230,7 +232,7 @@ details p { margin: .5rem 0 0; color: var(--muted); }
 /* ---------- mobile ---------- */
 @media (max-width: 860px) {
   .hero-grid, .split, .auth { grid-template-columns: 1fr; }
-  .hero-visual { min-height: 300px; }
+  .hero-visual { justify-content: flex-start; }
 }
 @media (max-width: 760px) {
   .nav-toggle { display: block; }
@@ -332,7 +334,8 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
   padding: .15rem .5rem; border-radius: 6px; background: var(--tint); color: var(--secondary);
 }
 
-.hero { background: #faf8f3; border-bottom: 1px solid var(--line); padding: 3.2rem 0 4.5rem; }
+.hero { background: #faf8f3; padding: 2.8rem 0 2rem; }
+.hero h1 { font-size: clamp(1.9rem, 3.2vw, 2.55rem); line-height: 1.15; }
 .hl-grad { color: var(--primary); }
 .hero-summary-card { background: #e3f0ea; border: 1px solid var(--line); border-radius: 18px; padding: 24px; max-width: 440px; margin-left: auto; }
 .hero-stats {
@@ -825,3 +828,8 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
 }
 .admin-stat-card b { display: block; font-size: 1.45rem; line-height: 1.15; color: var(--ink); font-weight: 800; }
 .admin-stat-card small { display: block; font-size: .92rem; font-weight: 700; color: var(--ink); margin-top: 2px; }
+
+.hero-logo-art {
+  width: 230px; max-width: 100%; height: auto; display: block;
+  mix-blend-mode: multiply; border-radius: 14px;
+}
