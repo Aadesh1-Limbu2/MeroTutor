@@ -18,7 +18,7 @@ async function hasIndex(conn, db, table, index) {
 }
 
 async function setupDatabase({ host, port = 3306, user, password, database }, log = console.log) {
-  const conn = await mysql.createConnection({ host, port, user, password, multipleStatements: true });
+    const conn = await mysql.createConnection({ host, port, user, password, multipleStatements: true, allowPublicKeyRetrieval: true });
   try {
     const sql = fs.readFileSync(path.join(__dirname, "..", "schema.sql"), "utf8").replace(/\bmerotutor\b/g, database);
     await conn.query(sql);

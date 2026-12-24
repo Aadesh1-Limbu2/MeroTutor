@@ -10,6 +10,7 @@ function createPool(db) {
     enableKeepAlive: true,
     keepAliveInitialDelay: 0,
     connectTimeout: 10000,
+    allowPublicKeyRetrieval: true,
   });
 }
 
