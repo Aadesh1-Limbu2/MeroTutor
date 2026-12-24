@@ -755,3 +755,61 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
 @media (max-width: 640px) {
   .auth-home-hero { padding: 28px 22px; }
 }
+
+/* ---------- Settings & Become a Teacher ---------- */
+.settings-page { display: grid; gap: 16px; }
+.settings-head h1 { margin: 0 0 4px; }
+.settings-head p { margin: 0; font-size: .92rem; }
+.setting-card { padding: 20px 24px; }
+.setting-card h2 { font-size: 1.12rem; margin: 0 0 14px; }
+.setting-teach-card {
+  background: #fdf3dc; border: 1px solid #f5dfa8; padding: 20px 24px;
+}
+.btn-danger-soft {
+  background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; font-weight: 700;
+}
+.btn-danger-soft:hover { background: #fee2e2; }
+
+.teach-page { display: grid; gap: 28px; }
+.teach-hero {
+  background: var(--primary); color: #fff; border-radius: 18px;
+  padding: 36px 40px;
+}
+.teach-hero-pill {
+  display: inline-block; background: #f2a93b; color: #1f2937;
+  font-size: .78rem; font-weight: 800; padding: 5px 12px; border-radius: 99px;
+  margin-bottom: 14px;
+}
+.teach-hero h1 {
+  color: #fff; font-size: clamp(1.75rem, 3vw, 2.35rem); font-weight: 800;
+  line-height: 1.15; margin: 0 0 10px;
+}
+.teach-hero p { margin: 0; color: rgba(255, 255, 255, .86); font-size: .94rem; }
+
+.teach-layout {
+  display: grid; grid-template-columns: 270px 1fr; gap: 28px; align-items: start;
+}
+.teach-sidebar { display: grid; gap: 18px; position: sticky; top: 92px; }
+.teach-steps-card h3 { font-size: 1rem; font-weight: 800; margin: 0 0 12px; color: var(--ink); }
+.teach-steps-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.teach-steps-list li {
+  padding: 8px 14px; border-radius: 99px; font-size: .85rem; font-weight: 700;
+  background: var(--tint); color: var(--primary);
+}
+.teach-steps-list li.active { background: var(--primary); color: #fff; }
+
+.teach-next-card {
+  background: #fdf3dc; border: 1px solid #f5dfa8; border-radius: 18px; padding: 20px;
+}
+.teach-next-card h3 { font-size: .98rem; font-weight: 800; margin: 0 0 10px; color: var(--ink); }
+.teach-next-card ol { margin: 0 0 12px; padding-left: 18px; font-size: .86rem; color: var(--muted); display: grid; gap: 4px; }
+.teach-next-card p { margin: 0; font-size: .84rem; color: var(--muted); line-height: 1.5; }
+.teach-main { min-width: 0; }
+
+@media (max-width: 900px) {
+  .teach-layout { grid-template-columns: 1fr; }
+  .teach-sidebar { position: static; }
+}
+@media (max-width: 640px) {
+  .teach-hero { padding: 28px 22px; }
+}

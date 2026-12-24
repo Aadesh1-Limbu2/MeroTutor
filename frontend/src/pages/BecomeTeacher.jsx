@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
 import { api } from "../api.js";
 import Icon from "../components/Icons.jsx";
@@ -8,6 +8,7 @@ import TeacherForm from "../components/TeacherForm.jsx";
 
 function Content() {
   const { token, user } = useAuth();
+  const nav = useNavigate();
   const [existing, setExisting] = useState(null);
   const [state, setState] = useState("loading"); // loading | ready | error
   const [error, setError] = useState("");
@@ -46,25 +47,45 @@ function Content() {
     );
 
   return (
-    <>
-      <section className="page-head">
-        <div className="container narrow">
-          <h1>Become a teacher</h1>
-          <p className="lead">Share what you know and earn on your own schedule. Fill in the form below. It takes about five minutes.</p>
-          <ul className="perks">
-            <li><Icon name="check" size={18} /> Choose your own courses</li>
-            <li><Icon name="check" size={18} /> Set your own rate</li>
-            <li><Icon name="check" size={18} /> Teach online or in person</li>
-          </ul>
-        </div>
+    <div className="container section teach-page">
+      <section className="teach-hero">
+        <span className="teach-hero-pill">Teach on MeroTutor</span>
+        <h1>Share what you know.<br />Earn on your schedule.</h1>
+        <p>About five minutes · Choose your courses · Set your rate · Online or in person</p>
       </section>
-      <div className="container narrow section tight">
-        <TeacherForm
-          initial={{ fullName: user.name, email: user.email, phone: user.phone, city: user.city }}
-          onSubmit={async (payload) => { await api("/teachers/apply", { method: "POST", token, body: payload }); setDone(true); }}
-        />
+
+      <div className="teach-layout">
+        <aside className="teach-sidebar">
+          <div className="panel teach-steps-card">
+            <h3>Your application</h3>
+            <ol className="teach-steps-list">
+              <li className="active">1 About you</li>
+              <li>2 What you will teach</li>
+              <li>3 How you will teach</li>
+              <li>4 Available days</li>
+            </ol>
+          </div>
+
+          <div className="teach-next-card">
+            <h3>What happens next</h3>
+            <ol>
+              <li>Submit your application</li>
+              <li>An admin reviews it</li>
+              <li>Approved: you appear in Find Tutors</li>
+            </ol>
+            <p>Track or edit it from your Dashboard. Upload a certificate there to earn a Verified badge.</p>
+          </div>
+        </aside>
+
+        <div className="teach-main">
+          <TeacherForm
+            initial={{ fullName: user.name, email: user.email, phone: user.phone, city: user.city }}
+            onCancel={() => nav(-1)}
+            onSubmit={async (payload) => { await api("/teachers/apply", { method: "POST", token, body: payload }); setDone(true); }}
+          />
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 

@@ -28,9 +28,12 @@ function Notifications() {
   };
   return (
     <>
-      <Toggle label="Email updates" hint="Booking updates, application status, and certificate verification." checked={user.emailUpdates} disabled={busy} onChange={() => flip("emailUpdates")} />
-      <Toggle label="Class reminders" hint="Get reminded before a class starts." checked={user.classReminders} disabled={busy} onChange={() => flip("classReminders")} />
-      <p className="muted small">Your choices are saved to your account. Important security emails (such as password changes and resets) are always sent.</p>
+      <section className="panel setting-card">
+        <Toggle label="Email updates" hint="Bookings, application status, certificate verification" checked={user.emailUpdates} disabled={busy} onChange={() => flip("emailUpdates")} />
+      </section>
+      <section className="panel setting-card">
+        <Toggle label="Class reminders" hint="Before a class starts" checked={user.classReminders} disabled={busy} onChange={() => flip("classReminders")} />
+      </section>
       {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
     </>
   );
@@ -95,80 +98,86 @@ export default function Settings() {
   useEffect(() => { loadTeacher(); }, [loadTeacher]);
 
   return (
-    <div className="container narrow section">
-      <h1>Settings</h1>
+    <div className="container narrow section settings-page">
+      <div className="settings-head">
+        <h1>Settings</h1>
+        <p className="muted">Account, teaching, security and notifications</p>
+      </div>
 
-      <section className="panel">
-        <h2>Account</h2>
+      <section className="panel setting-card">
         {user ? (
-          <>
-            <div className="setting-row">
-              <div><b>{user.name}</b><small>{user.email}</small></div>
-              <button type="button" className="btn btn-ghost" onClick={() => setConfirmOut(true)}>Sign out</button>
-            </div>
-            <ConfirmDialog
-              open={confirmOut}
-              title="Sign out of MeroTutor?"
-              message="You will need to sign in again to access your profile and bookings."
-              confirmLabel="Sign out"
-              cancelLabel="Stay signed in"
-              onCancel={() => setConfirmOut(false)}
-              onConfirm={() => { setConfirmOut(false); signOut(); nav("/"); }}
-            />
-          </>
+          <div className="setting-row">
+            <div><b>Account</b><small>{user.name} · {user.email}</small></div>
+            <Link className="btn btn-outline" to="/profile">Open</Link>
+          </div>
         ) : (
           <div className="setting-row">
             <div><b>You are signed out</b><small>Sign in to use your profile and apply to teach.</small></div>
-            <div className="row"><Link className="btn" to="/signin">Sign in</Link><Link className="btn btn-ghost" to="/signup">Sign up</Link></div>
+            <div className="row"><Link className="btn" to="/signin">Sign in</Link><Link className="btn btn-outline" to="/signup">Sign up</Link></div>
           </div>
         )}
-        <div className="setting-row">
-          <div><b>Profile</b><small>Update your name, phone and city.</small></div>
-          <Link className="btn btn-ghost" to="/profile">Open</Link>
-        </div>
       </section>
 
-      {(teacher || teacherError) && (
-        <section className="panel">
-          <h2>Teaching</h2>
+      {user && (
+        <section className="panel setting-teach-card">
           {teacherError ? (
             <div className="setting-row">
               <div><b>Could not load your teacher application</b><small>{teacherError}</small></div>
-              <button className="btn btn-ghost" onClick={loadTeacher}>Try again</button>
+              <button type="button" className="btn btn-outline" onClick={loadTeacher}>Try again</button>
             </div>
-          ) : (
+          ) : teacher ? (
             <div className="setting-row">
               <div>
                 <b>Your teacher application</b>
                 <small>Status: <span className={`pill ${teacher.status}`}>{teacher.status}</span></small>
               </div>
-              <Link className="btn btn-ghost" to="/profile">View or edit</Link>
+              <Link className="btn btn-outline" to="/profile">View or edit</Link>
+            </div>
+          ) : (
+            <div className="setting-row">
+              <div>
+                <b>Become a teacher</b>
+                <small>Apply to teach: choose courses, set your rate and days. After you apply, this shows your status with &ldquo;View or edit&rdquo;.</small>
+              </div>
+              <Link className="btn btn-accent" to="/become-teacher">Become a teacher</Link>
             </div>
           )}
         </section>
       )}
 
       {user && (
-        <section className="panel">
+        <section className="panel setting-card">
           <h2>Change password</h2>
           <ChangePassword />
         </section>
       )}
 
-      {user && (
-        <section className="panel">
-          <h2>Notifications</h2>
-          <Notifications />
-        </section>
-      )}
+      {user && <Notifications />}
 
-      <section className="panel">
-        <h2>Help and support</h2>
+      <section className="panel setting-card">
         <div className="setting-row">
-          <div><b>Help and support</b><small>Read common answers or message our team.</small></div>
-          <Link className="btn btn-ghost" to="/help">Get help</Link>
+          <div><b>Help and support</b><small>Questions and contact</small></div>
+          <Link className="btn btn-outline" to="/help">Get help</Link>
         </div>
       </section>
+
+      {user && (
+        <section className="panel setting-card">
+          <div className="setting-row">
+            <div><b>Sign out</b><small>This device</small></div>
+            <button type="button" className="btn btn-danger-soft" onClick={() => setConfirmOut(true)}>Sign out</button>
+          </div>
+          <ConfirmDialog
+            open={confirmOut}
+            title="Sign out of MeroTutor?"
+            message="You will need to sign in again to access your profile and bookings."
+            confirmLabel="Sign out"
+            cancelLabel="Stay signed in"
+            onCancel={() => setConfirmOut(false)}
+            onConfirm={() => { setConfirmOut(false); signOut(); nav("/"); }}
+          />
+        </section>
+      )}
     </div>
   );
 }
