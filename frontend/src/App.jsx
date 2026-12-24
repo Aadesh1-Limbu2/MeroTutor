@@ -1,9 +1,8 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, Link } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import { useAuth } from "./AuthContext.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
-import Icon from "./components/Icons.jsx";
 import Home from "./pages/Home.jsx";
 import Help from "./pages/Help.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
@@ -19,16 +18,9 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword.jsx"));
 
 export default function App() {
   const { authError, retry } = useAuth();
-  const [showStrip, setShowStrip] = useState(true);
   return (
     <>
       <ScrollToTop />
-      {showStrip && (
-        <div className="top-strip">
-          <span>Learn 1-on-1 online or in person across Nepal · <Link to="/tutors">Browse verified tutors</Link></span>
-          <button type="button" className="top-strip-close" onClick={() => setShowStrip(false)} aria-label="Dismiss announcement">×</button>
-        </div>
-      )}
       <Navbar />
       {authError && (
         <div className="banner" role="alert">
@@ -55,55 +47,38 @@ export default function App() {
           </Routes>
         </Suspense>
       </main>
-      <footer className="footer">
-        <div className="container footer-cols">
-          <div className="footer-col">
-            <div className="brand">
-              <span className="logo"><Icon name="cap" size={18} /></span>
-              <span className="brand-text">
-                <span>Mero<em>Tutor</em></span>
-                <span className="brand-sub">Learn • Teach • Grow</span>
-              </span>
-            </div>
-            <p className="muted" style={{ marginTop: ".8rem" }}>
-              Connecting students across Nepal with verified 1-on-1 tutors and coaches for online and home classes.
-            </p>
+      <footer className="footer figma-footer">
+        <div className="container figma-footer-grid">
+          <div>
+            <strong>MeroTutor · Learn • Teach • Grow</strong>
+            <p>Kathmandu, Nepal · Support 7 days a week</p>
           </div>
-          <div className="footer-col">
-            <h4>Quick Links</h4>
-            <ul>
-              <li><Link to="/">Home</Link></li>
-              <li><Link to="/tutors">Find Tutors</Link></li>
-              <li><Link to="/profile">Dashboard</Link></li>
-              <li><Link to="/help">Help &amp; Support</Link></li>
-            </ul>
+          <nav aria-label="Footer navigation" className="figma-footer-links">
+            <Link to="/">Home</Link>
+            <span>·</span>
+            <Link to="/tutors">Find Tutors</Link>
+            <span>·</span>
+            <Link to="/profile">Dashboard</Link>
+            <span>·</span>
+            <Link to="/help">Help</Link>
+          </nav>
+          <div className="figma-footer-links">
+            <Link to="/tutors?subject=Mathematics">Math</Link>
+            <span>·</span>
+            <Link to="/tutors?subject=Science">Science</Link>
+            <span>·</span>
+            <Link to="/tutors?subject=Web%20development">Web dev</Link>
+            <span>·</span>
+            <Link to="/tutors?subject=IELTS">IELTS</Link>
+            <span>·</span>
+            <Link to="/tutors?subject=Nepali">Nepali</Link>
           </div>
-          <div className="footer-col">
-            <h4>Top Subjects</h4>
-            <ul>
-              <li><Link to="/tutors?subject=Mathematics">Mathematics</Link></li>
-              <li><Link to="/tutors?subject=Science">Science &amp; Physics</Link></li>
-              <li><Link to="/tutors?subject=Web%20development">Coding &amp; Web Dev</Link></li>
-              <li><Link to="/tutors?subject=English">English &amp; IELTS</Link></li>
-              <li><Link to="/tutors?subject=Nepali">Nepali</Link></li>
-            </ul>
-          </div>
-          <div className="footer-col">
-            <h4>Contact &amp; Support</h4>
-            <ul>
-              <li>Kathmandu, Nepal</li>
-              <li><Link to="/help">Message Support Team</Link></li>
-              <li><Link to="/settings">Account Settings</Link></li>
-            </ul>
-            <span className="support-pill"><span className="online-dot" /> Support Available 7 Days/Wk</span>
-          </div>
-        </div>
-        <div className="container footer-bottom">
-          <span>© {new Date().getFullYear()} MeroTutor – Learn • Teach • Grow. All rights reserved.</span>
-          <div className="legal-links">
+          <div className="figma-footer-links">
             <Link to="/help">Trust &amp; Safety</Link>
+            <span>·</span>
             <Link to="/help">FAQ</Link>
-            <Link to="/settings">Privacy &amp; Account</Link>
+            <span>·</span>
+            <Link to="/settings">Privacy</Link>
           </div>
         </div>
       </footer>

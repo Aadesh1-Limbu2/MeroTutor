@@ -232,7 +232,7 @@ function Content() {
   };
 
   return (
-    <div className="container narrow section">
+    <div className="container section tight">
       <div className="profile-head">
         {selectedPhoto?.previewUrl
           ? <img className="avatar lg avatar-img" src={selectedPhoto.previewUrl} alt="Preview of new profile photo" />
@@ -279,26 +279,27 @@ function Content() {
         onConfirm={removePhoto}
       />
 
-      <form className="form panel" onSubmit={save}>
-        <div className="two">
-          <label>Full name<input value={form.name} onChange={set("name")} required /></label>
-          <label>Phone<input value={form.phone} onChange={set("phone")} /></label>
-        </div>
-        <label>City<input value={form.city} onChange={set("city")} /></label>
-        <label>About me<textarea rows="3" value={form.bio} onChange={set("bio")} /></label>
-        {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
-        <div><button className="btn" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button></div>
-      </form>
+      <div className="dashboard-grid">
+        <div className="dashboard-side">
+          <form className="form panel" onSubmit={save}>
+            <h2>My profile</h2>
+            <label>Full name<input value={form.name} onChange={set("name")} required /></label>
+            <label>Phone<input value={form.phone} onChange={set("phone")} /></label>
+            <label>City<input value={form.city} onChange={set("city")} /></label>
+            <label>About me<textarea rows="3" value={form.bio} onChange={set("bio")} /></label>
+            {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
+            <div><button className="btn" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button></div>
+          </form>
 
-      {/* ---------- teacher application (shown for existing teachers / applicants) ---------- */}
-      {editing && teacher ? (
-        <>
-          <h2>Edit teacher application</h2>
-          <TeacherForm initial={teacher} submitLabel="Save changes" reviewNotice={teacher.status === "approved"}
-            onSubmit={saveTeacher} onCancel={() => setEditing(false)} />
-        </>
-      ) : (teacher || teacherState === "error") ? (
-        <div className="panel">
+          {/* ---------- teacher application (shown for existing teachers / applicants) ---------- */}
+          {editing && teacher ? (
+            <>
+              <h2>Edit teacher application</h2>
+              <TeacherForm initial={teacher} submitLabel="Save changes" reviewNotice={teacher.status === "approved"}
+                onSubmit={saveTeacher} onCancel={() => setEditing(false)} />
+            </>
+          ) : (teacher || teacherState === "error") ? (
+            <div className="panel">
           <div className="app-head">
             <h2>Teacher application</h2>
             {teacher && <span className={`pill ${teacher.status}`}>{teacher.status}</span>}
@@ -364,7 +365,7 @@ function Content() {
                   </p>
                 )}
                 <div className="row">
-                  <label className="btn btn-sm" style={{ margin: 0 }}>
+                  <label className="btn btn-accent btn-sm" style={{ margin: 0 }}>
                     {uploadingCert ? "Uploading..." : teacher.hasCertificate ? "Resubmit certificate" : "Upload certificate"}
                     <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" hidden disabled={uploadingCert} onChange={uploadCertificate} />
                   </label>
@@ -377,8 +378,10 @@ function Content() {
           )}
         </div>
       ) : null}
+        </div>
 
-      {/* ---------- bookings ---------- */}
+        <div className="dashboard-main">
+          {/* ---------- bookings ---------- */}
       <div className="panel">
         <h2>My bookings / requests</h2>
         {bMsg.text && <p className={`alert ${bMsg.type}`}>{bMsg.text}</p>}
@@ -530,6 +533,8 @@ function Content() {
             )}
           </>
         )}
+      </div>
+        </div>
       </div>
     </div>
   );

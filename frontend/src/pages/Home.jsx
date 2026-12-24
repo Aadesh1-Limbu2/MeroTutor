@@ -16,28 +16,16 @@ const categories = [
 ];
 
 const features = [
-  {
-    icon: "shield", color: "blue", title: "Trusted Platform", sub: "Verified Teachers & Coaches",
-    text: "Every teacher profile is reviewed by our admin team before appearing in public search.",
-  },
-  {
-    icon: "clock", color: "mint", title: "Easy & Fast", sub: "Find or Apply in Minutes",
-    text: "Browse subjects, compare hourly rates, check available days, and send a booking request in clicks.",
-  },
-  {
-    icon: "book", color: "sun", title: "Wide Range", sub: "Academics, Coding & Arts",
-    text: "From school Mathematics and Science to IELTS prep, Web development, Music, and Art.",
-  },
-  {
-    icon: "users", color: "violet", title: "Supportive Community", sub: "Learn & Grow Together",
-    text: "Study online from home or meet in person across Nepal with flexible schedules.",
-  },
+  { title: "Trusted Platform", text: "Every teacher profile is reviewed by an admin." },
+  { title: "Easy & Fast", text: "Compare rates and days, book in a few clicks." },
+  { title: "Wide Range", text: "School subjects, coding, IELTS, music and art." },
+  { title: "Supportive Community", text: "Learn online or in person across Nepal." },
 ];
 
 const steps = [
-  { title: "Create an account", text: "Sign up with your email in under a minute." },
-  { title: "Find the right tutor", text: "Filter approved tutors by subject, city, mode, and hourly rate." },
-  { title: "Start learning", text: "Send a booking request, agree on timing, and begin your class." },
+  { title: "Create an account", text: "Sign up with your email." },
+  { title: "Find the right tutor", text: "Filter by subject, city, mode, rate." },
+  { title: "Start learning", text: "Send a request and agree timing." },
 ];
 
 export default function Home() {
@@ -64,16 +52,13 @@ export default function Home() {
   };
 
   return (
-    <>
+    <div className="home-wrap">
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <span className="badge"><Icon name="spark" size={16} /> Nepal&apos;s 1-on-1 Tutoring &amp; Coaching Platform</span>
-            <h1>Find the Right Tutor for <span className="hl-grad">Every Subject</span></h1>
-            <p className="lead">
-              Connect with admin-reviewed tutors and coaches across Nepal.
-              Learn online from home or in person on a schedule that works for you.
-            </p>
+            <span className="badge">Nepal&apos;s 1-on-1 tutoring platform</span>
+            <h1>Find the right tutor for every subject</h1>
+            <p className="lead">Admin-reviewed tutors, online from home or in person.</p>
             <div className="row">
               <Link className="btn btn-lg" to="/tutors">Find Tutors</Link>
               <Link className="btn btn-ghost btn-lg" to="/signup">Create Account</Link>
@@ -81,61 +66,49 @@ export default function Home() {
             <div className="hero-stats">
               <div className="hero-stat">
                 <b>{featured.loading ? "—" : featured.total}</b>
-                <small>Approved Tutors</small>
+                <small>Approved tutors</small>
               </div>
               <div className="hero-stat">
                 <b>Online &amp; Home</b>
-                <small>Flexible Classes</small>
+                <small>Flexible classes</small>
               </div>
               <div className="hero-stat">
                 <b>Admin Reviewed</b>
-                <small>Verified Profiles</small>
+                <small>Verified profiles</small>
               </div>
             </div>
           </div>
 
           <div className="hero-visual" aria-hidden="true">
-            <div className="vcard main">
-              <div className="vrow">
-                <span className="avatar">M</span>
-                <div><b>1-on-1 Personalized Classes</b><small>Online or in-person across Nepal</small></div>
+            <div className="hero-summary-card">
+              <h3>1-on-1 personalised classes</h3>
+              <p className="muted small" style={{ marginBottom: "1rem" }}>Direct booking &amp; verified reviews</p>
+              <div className="row" style={{ flexDirection: "column", alignItems: "flex-start", gap: ".6rem" }}>
+                <span className="verified-badge"><Icon name="check" size={14} /> Admin-reviewed certificates</span>
+                <span className="verified-badge">Choose your days &amp; time</span>
               </div>
-              <div className="bar"><i style={{ width: "84%" }} /></div>
-              <small><span className="online-dot" /> Direct Booking &amp; Verified Reviews</small>
-            </div>
-            <div className="vcard float f1">
-              <Icon name="shield" size={20} /><div><b>Verified Profiles</b><small>Admin-reviewed certificates</small></div>
-            </div>
-            <div className="vcard float f2">
-              <Icon name="video" size={20} /><div><b>Flexible Schedules</b><small>Choose your days &amp; time</small></div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="container search-panel-wrap">
+      <section className="container home-section">
         <div className="search-panel">
-          <div className="search-panel-head">
-            <h2>Find Your Ideal Instructor</h2>
-            <Link to="/tutors" className="muted" style={{ fontWeight: 700, textDecoration: "none", fontSize: ".9rem" }}>
-              Advanced filters →
-            </Link>
-          </div>
+          <h2>Find your ideal instructor</h2>
           <form className="search-form-row" onSubmit={handleSearch}>
-            <div className="search-input-box">
-              <Icon name="search" size={18} />
+            <div className="search-field-col">
+              <label htmlFor="home-search">Teacher or subject</label>
               <input
+                id="home-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search for a teacher or subject (e.g. Math, Web development, English)..."
-                aria-label="Search for a teacher or subject"
+                placeholder="e.g. Math, Web development, English"
               />
             </div>
-            <button type="submit" className="btn btn-lg">Search</button>
+            <button type="submit" className="btn btn-accent">Search</button>
           </form>
           <div className="cat-pills">
-            <span className="cat-label">Popular Categories:</span>
             {categories.map((c) => (
               <Link
                 key={c.label}
@@ -146,84 +119,68 @@ export default function Home() {
               </Link>
             ))}
           </div>
+          <Link to="/tutors" className="adv-link">Advanced filters →</Link>
         </div>
       </section>
 
-      <section className="container section">
-        <div className="center" style={{ maxWidth: 640 }}>
-          <span className="eyebrow">Why Choose MeroTutor</span>
-          <h2>Designed for Exceptional Learning</h2>
-          <p className="muted">Everything students, parents, and teachers need in one clean workspace.</p>
-        </div>
+      <section className="container home-section">
+        <h2 className="home-h2">Why choose MeroTutor</h2>
         <div className="feature-grid-4">
           {features.map((f) => (
-            <article className={`feature-pastel ${f.color}`} key={f.title}>
-              <span className={`icon-badge ${f.color}`} style={{ background: "#fff" }}><Icon name={f.icon} /></span>
+            <article className="feature-card-figma" key={f.title}>
               <h3>{f.title}</h3>
-              <span className="feature-sub">{f.sub}</span>
               <p className="muted" style={{ margin: 0 }}>{f.text}</p>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="container section tight">
+      <section className="container home-section">
         <div className="section-head-row">
-          <div>
-            <span className="eyebrow">Verified Mentors</span>
-            <h2>Featured Teachers</h2>
-          </div>
-          <Link className="btn btn-ghost btn-sm" to="/tutors">
-            View All Teachers <Icon name="arrowRight" size={16} />
-          </Link>
+          <h2 className="home-h2">
+            Featured teachers · <Link to="/tutors" className="home-view-all">View all →</Link>
+          </h2>
         </div>
 
-        <div className="featured-layout">
-          <div>
-            {featured.items.length > 0 ? (
-              <div className="featured-tutors-grid">
-                {featured.items.map((t) => <TutorCard key={t.id} t={t} />)}
-              </div>
-            ) : (
-              <div className="panel center-panel">
-                <h3>{featured.loading ? "Loading featured tutors..." : "Tutors are ready to help"}</h3>
-                <p className="muted" style={{ marginBottom: "1rem" }}>
-                  {featured.loading
-                    ? "Fetching approved teachers from the directory."
-                    : "Explore all approved tutors by subject, city, and hourly rate."}
-                </p>
-                <Link className="btn" to="/tutors">Browse All Tutors</Link>
-              </div>
-            )}
+        {featured.items.length > 0 ? (
+          <div className="featured-tutors-grid">
+            {featured.items.map((t) => <TutorCard key={t.id} t={t} />)}
           </div>
-        </div>
+        ) : (
+          <div className="panel center-panel">
+            <h3>{featured.loading ? "Loading featured tutors..." : "Tutors are ready to help"}</h3>
+            <p className="muted" style={{ marginBottom: "1rem" }}>
+              {featured.loading
+                ? "Fetching approved teachers from the directory."
+                : "Explore all approved tutors by subject, city, and hourly rate."}
+            </p>
+            <Link className="btn" to="/tutors">Browse All Tutors</Link>
+          </div>
+        )}
       </section>
 
-      <section className="band">
-        <div className="container section">
-          <h2 className="center">How it works</h2>
-          <ol className="steps">
-            {steps.map((s, i) => (
-              <li key={s.title}>
-                <span className="step-n">{i + 1}</span>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <section className="container home-section">
+        <h2 className="home-h2">How it works</h2>
+        <ol className="steps-figma">
+          {steps.map((s, i) => (
+            <li className="step-card-figma" key={s.title}>
+              <h3>{i + 1}&nbsp;&nbsp;{s.title}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <section className="container section">
-        <div className="cta-banner" style={{ marginBottom: 0 }}>
+      <section className="container home-section">
+        <div className="cta-banner-figma">
           <h2>Ready to start learning?</h2>
-          <p>Create a free student account and book your first session in minutes.</p>
-          <div className="row center-row">
-            <Link className="btn btn-white btn-lg" to="/signup">Create free account</Link>
-            <Link className="btn btn-outline-white btn-lg" to="/tutors">Browse tutors</Link>
+          <p>Create a free student account and book your first session.</p>
+          <div className="row">
+            <Link className="btn btn-accent" to="/signup">Create free account</Link>
+            <Link className="btn btn-ghost" to="/tutors">Browse tutors</Link>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

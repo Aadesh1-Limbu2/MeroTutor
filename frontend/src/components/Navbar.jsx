@@ -33,11 +33,8 @@ export default function Navbar() {
     <header className="nav">
       <div className="nav-inner">
         <Link to="/" className="brand" onClick={close}>
-          <span className="logo"><Icon name="cap" size={20} /></span>
-          <span className="brand-text">
-            <span>Mero<em>Tutor</em></span>
-            <span className="brand-sub">Learn • Teach • Grow</span>
-          </span>
+          <span className="logo-pill">M</span>
+          <span className="brand-name">MeroTutor</span>
         </Link>
         <button type="button" className="nav-toggle" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
           {open ? "Close" : "Menu"}
@@ -45,7 +42,7 @@ export default function Navbar() {
         <nav className={`nav-links ${open ? "open" : ""}`} aria-label="Main navigation">
           <NavLink to="/" end onClick={close}>Home</NavLink>
           <NavLink to="/tutors" onClick={close}>Find Tutors</NavLink>
-          <NavLink to="/help" onClick={close}>Help &amp; Contact</NavLink>
+          <NavLink to="/help" onClick={close}>Help</NavLink>
           {user && <NavLink to="/profile" onClick={close}>Dashboard</NavLink>}
           {user?.role === "admin" && <NavLink to="/admin" onClick={close}>Admin</NavLink>}
           <div className="nav-cta">

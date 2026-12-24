@@ -34,7 +34,7 @@ From `backend/`:
 ```bash
 npm run dev
 ```
-The API runs on `http://localhost:5000`. Check `http://localhost:5000/api/health` — it should return `{"ok":true}`.
+The API runs on `http://localhost:5173`. Check `http://localhost:5173/api/health` — it should return `{"ok":true}`.
 
 ### C. Frontend
 From `frontend/`:
@@ -42,7 +42,7 @@ From `frontend/`:
 npm install
 npm run dev
 ```
-Open `http://localhost:5173`. Vite automatically proxies `/api` to `http://localhost:5000`.
+Open `http://localhost:5173`. Vite automatically proxies `/api` to `http://localhost:5173`.
 
 ### D. Create an Admin Account
 Sign up normally on the website, then run from `backend/`:

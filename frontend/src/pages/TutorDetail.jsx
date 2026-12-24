@@ -205,7 +205,7 @@ export default function TutorDetail() {
               <label>Preferred time<input value={form.preferredTime} onChange={set("preferredTime")} placeholder="e.g. 5:00 PM to 6:00 PM" maxLength={50} /></label>
               <label>Message<textarea rows="4" value={form.message} onChange={set("message")} maxLength={1000} placeholder="Tell the tutor what you want to learn." /></label>
               {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
-              <button className="btn full" disabled={busy}>{busy ? "Sending..." : "Send request"}</button>
+              <button className="btn btn-accent full" disabled={busy}>{busy ? "Sending..." : "Send request"}</button>
               {msg.type === "ok" && <Link to="/profile" className="muted">View my requests</Link>}
             </form>
           )}

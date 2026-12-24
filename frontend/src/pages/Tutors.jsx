@@ -111,30 +111,38 @@ export default function Tutors() {
       <section className="page-head">
         <div className="container">
           <h1>Find a tutor</h1>
-          <p className="lead">Search approved teachers by subject, city, teaching mode and price.</p>
-          <div className="searchbar">
-            <Icon name="search" size={20} />
-            <input type="search" value={f.q} onChange={(e) => setF("q", e.target.value)}
-              placeholder="Search by name, subject or keyword" aria-label="Search tutors" />
-          </div>
+          <p className="lead">Search approved teachers by subject, city, mode and price.</p>
         </div>
       </section>
 
-      <div className="container section tight">
-        <div className="filters panel">
-          <label>Subject<input value={f.subject} onChange={(e) => setF("subject", e.target.value)} placeholder="e.g. Mathematics" /></label>
-          <label>City<input value={f.city} onChange={(e) => setF("city", e.target.value)} placeholder="e.g. Birtamode" /></label>
-          <label>Mode
-            <select value={f.mode} onChange={(e) => setF("mode", e.target.value)}>
-              <option value="">Any</option>
-              <option value="online">Online (incl. both)</option>
-              <option value="offline">Offline (incl. both)</option>
-              <option value="both">Both only</option>
-            </select>
-          </label>
-          <label>Max rate (NPR/hr)<input type="number" min="0" value={f.maxRate} onChange={(e) => setF("maxRate", e.target.value)} placeholder="e.g. 600" /></label>
-          {hasFilters && <button className="btn btn-ghost btn-sm clear" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
-        </div>
+      <div className="container section tight tutors-layout">
+        <aside className="panel filters-sidebar" aria-label="Tutor filters">
+          <h2>Filters</h2>
+          <div className="form">
+            <label>Subject<input value={f.subject} onChange={(e) => setF("subject", e.target.value)} placeholder="e.g. Mathematics" /></label>
+            <label>City<input value={f.city} onChange={(e) => setF("city", e.target.value)} placeholder="e.g. Birtamode" /></label>
+            <label>Mode
+              <select value={f.mode} onChange={(e) => setF("mode", e.target.value)}>
+                <option value="">Any</option>
+                <option value="online">Online (incl. both)</option>
+                <option value="offline">Offline (incl. both)</option>
+                <option value="both">Both only</option>
+              </select>
+            </label>
+            <label>Max rate (NPR/hr)<input type="number" min="0" value={f.maxRate} onChange={(e) => setF("maxRate", e.target.value)} placeholder="e.g. 600" /></label>
+            {hasFilters && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
+          </div>
+        </aside>
+
+        <div className="tutors-main">
+          <div className="search-top-field">
+            <label htmlFor="tutors-search">Search</label>
+            <div className="searchbar" style={{ maxWidth: "100%" }}>
+              <Icon name="search" size={18} />
+              <input id="tutors-search" type="search" value={f.q} onChange={(e) => setF("q", e.target.value)}
+                placeholder="Name, subject or keyword" aria-label="Search tutors" />
+            </div>
+          </div>
 
         {state.error && <p className="alert error">{state.error}</p>}
         {!state.error && !state.loading && (
@@ -169,6 +177,7 @@ export default function Tutors() {
           {(savedOnly ? state.data.items.filter((t) => isFavorite(t.id)) : state.data.items).map((t) => <TutorCard key={t.id} t={t} />)}
         </div>
         <Pager page={state.data.page || page} totalPages={state.data.totalPages} onPage={setPage} />
+        </div>
       </div>
     </>
   );
