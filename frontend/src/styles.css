@@ -591,3 +591,85 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
   .tutors-layout, .dashboard-grid, .steps-figma { grid-template-columns: 1fr; }
   .filters-sidebar { position: static; }
 }
+
+/* ---------- 11 Help & Support ---------- */
+.help-hero {
+  background: var(--primary); color: #fff; border-radius: 18px;
+  padding: 36px 40px; margin-bottom: 32px;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  position: relative; overflow: hidden;
+}
+.help-hero-copy { position: relative; z-index: 1; }
+.help-eyebrow {
+  display: block; font-size: .72rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: rgba(255, 255, 255, .75); margin-bottom: 8px;
+}
+.help-hero-copy h1 {
+  color: #fff; font-size: clamp(1.85rem, 3vw, 2.35rem); font-weight: 800;
+  margin: 0 0 8px; line-height: 1.15;
+}
+.help-hero-copy p { margin: 0; color: rgba(255, 255, 255, .85); font-size: .98rem; }
+
+.help-emblem {
+  position: relative; width: 140px; height: 140px; flex: 0 0 140px;
+  display: grid; place-items: center;
+}
+.help-emblem-ring {
+  position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14);
+  pointer-events: none;
+}
+.help-emblem-ring-outer { width: 184px; height: 184px; }
+.help-emblem-ring-inner { width: 136px; height: 136px; }
+.help-emblem-badge {
+  position: relative; z-index: 1; width: 88px; height: 88px; border-radius: 50%;
+  background: var(--tint); color: var(--primary); display: grid; place-items: center;
+  font-size: 2.5rem; font-weight: 800; line-height: 1;
+}
+.help-emblem-dot { position: absolute; border-radius: 50%; pointer-events: none; }
+.help-emblem-dot-amber { width: 9px; height: 9px; background: #f2a93b; top: 12px; right: 4px; }
+.help-emblem-dot-mint { width: 6px; height: 6px; background: #a7d7c5; bottom: 18px; left: -4px; }
+
+.help-grid {
+  display: grid; grid-template-columns: 1.35fr 1fr; gap: 28px; align-items: start;
+}
+.help-faq-col, .help-form-card { min-width: 0; }
+.help-section-head { margin-bottom: 16px; }
+.help-section-head h2 { font-size: 1.35rem; font-weight: 800; color: var(--ink); margin: 0 0 4px; }
+.help-section-head p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+.faq-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  overflow: hidden;
+}
+.faq-item { border-top: 1px solid var(--line); padding: 0; margin: 0; }
+.faq-item:first-child { border-top: 0; }
+.faq-item summary {
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 18px 20px; cursor: pointer;
+  font-weight: 700; font-size: .96rem; color: var(--ink);
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-plus {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%;
+  background: var(--tint); color: var(--primary); display: grid; place-items: center;
+  font-size: 1.1rem; font-weight: 700; line-height: 1; transition: transform .18s ease;
+}
+.faq-item[open] .faq-plus { transform: rotate(45deg); }
+.faq-item p { margin: 0; padding: 0 20px 18px; color: var(--muted); font-size: .92rem; line-height: 1.6; }
+
+.help-form-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 24px; display: grid; gap: 14px;
+}
+.help-form-head h2 { font-size: 1.28rem; font-weight: 800; color: var(--ink); margin: 0 0 2px; }
+.help-form-head p { margin: 0; color: var(--muted); font-size: .88rem; }
+.help-form-card label { display: grid; gap: 6px; font-size: .85rem; font-weight: 700; color: var(--ink); }
+.btn-block { width: 100%; justify-content: center; }
+
+@media (max-width: 900px) {
+  .help-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .help-hero { padding: 28px 24px; }
+  .help-emblem { display: none; }
+}
