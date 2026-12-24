@@ -673,3 +673,85 @@ h2.sub, h3.sub { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
   .help-hero { padding: 28px 24px; }
   .help-emblem { display: none; }
 }
+
+/* ---------- Authenticated Home (First-time & Returning) ---------- */
+.auth-home { display: grid; gap: 24px; }
+.auth-home-hero {
+  background: var(--primary); color: #fff; border-radius: 18px;
+  padding: 36px 40px;
+}
+.auth-home-hero h1 {
+  color: #fff; font-size: clamp(1.65rem, 2.8vw, 2.25rem); font-weight: 800;
+  margin: 0 0 8px; line-height: 1.15;
+}
+.auth-home-hero p { margin: 0 0 20px; color: rgba(255, 255, 255, .86); font-size: .96rem; }
+.btn-white { background: #fff; color: var(--primary); border: 1px solid #fff; font-weight: 700; }
+.btn-white:hover { background: var(--tint); border-color: var(--tint); }
+
+.onboard-steps-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+}
+.onboard-step-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+}
+.onboard-step-card h2 { font-size: 1rem; font-weight: 800; margin: 0; color: var(--ink); }
+.onboard-step-card p { margin: 0 0 8px; color: var(--muted); font-size: .88rem; }
+
+.auth-home-grid {
+  display: grid; grid-template-columns: 1.95fr 1fr; gap: 24px; align-items: start;
+}
+.auth-home-main, .home-side-stack { display: grid; gap: 20px; min-width: 0; }
+.auth-home-h2 { font-size: 1.35rem; margin: 0 0 14px; }
+
+.home-requests-card, .home-side-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 22px;
+}
+.home-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.home-card-head h2, .home-side-card h3 { font-size: 1.08rem; font-weight: 800; margin: 0 0 8px; color: var(--ink); }
+.home-card-head h2 { margin: 0; }
+.home-side-card p { margin: 0 0 14px; font-size: .88rem; }
+
+.home-req-list { display: grid; }
+.home-req-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 12px 0; border-top: 1px solid var(--line); text-decoration: none; color: inherit;
+}
+.home-req-row:first-child { border-top: 0; padding-top: 2px; }
+.home-req-row:last-child { padding-bottom: 2px; }
+.home-req-row strong { display: block; font-size: .92rem; color: var(--ink); }
+.home-req-row small { display: block; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+.home-tutor-mini-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.home-tutor-mini {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+}
+.home-tutor-mini-head { display: flex; align-items: center; gap: 10px; width: 100%; }
+.home-avatar-solid { background: var(--primary); color: #fff; font-weight: 800; }
+.home-tutor-mini-title { min-width: 0; }
+.home-tutor-mini-title h3 { font-size: .96rem; font-weight: 800; margin: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-tutor-mini-title p { font-size: .8rem; color: var(--muted); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-tutor-rate { margin: 0; font-size: .92rem; font-weight: 800; color: var(--ink); }
+.home-tutor-btn { margin-top: auto; }
+
+.home-saved-list { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+.home-saved-list a { color: var(--muted); text-decoration: none; font-size: .88rem; }
+.home-saved-list a:hover { color: var(--primary); text-decoration: underline; }
+
+.teach-promo-card {
+  background: #fdf3dc; border: 1px solid #f5dfa8; border-radius: 18px;
+  padding: 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+}
+.teach-promo-card h3 { font-size: 1.05rem; font-weight: 800; margin: 0; color: var(--ink); }
+.teach-promo-card p { margin: 0 0 8px; font-size: .88rem; color: var(--muted); }
+
+@media (max-width: 960px) {
+  .auth-home-grid, .onboard-steps-grid, .home-tutor-mini-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .auth-home-hero { padding: 28px 22px; }
+}

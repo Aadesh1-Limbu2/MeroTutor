@@ -10,6 +10,9 @@ const LEGACY_KEY = "mt_token";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [isNewSignup, setIsNewSignup] = useState(() => {
+    try { return sessionStorage.getItem("mt_new_signup") === "1"; } catch { return false; }
+  });
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -37,16 +40,23 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true; };
   }, [attempt]);
 
-  const startSession = (data) => {
+  const startSession = (data, newSignup = false) => {
     skipNextMe.current = true;
     setUser(data.user);
+    setIsNewSignup(newSignup);
+    try {
+      if (newSignup) sessionStorage.setItem("mt_new_signup", "1");
+      else sessionStorage.removeItem("mt_new_signup");
+    } catch { /* ignore storage errors */ }
     setAuthError("");
     setLoading(false);
   };
-  const signIn = async (email, password) => startSession(await api("/auth/signin", { method: "POST", body: { email, password } }));
-  const signUp = async (name, email, password) => startSession(await api("/auth/signup", { method: "POST", body: { name, email, password } }));
+  const signIn = async (email, password) => startSession(await api("/auth/signin", { method: "POST", body: { email, password } }), false);
+  const signUp = async (name, email, password) => startSession(await api("/auth/signup", { method: "POST", body: { name, email, password } }), true);
   const signOut = () => {
     setUser(null);
+    setIsNewSignup(false);
+    try { sessionStorage.removeItem("mt_new_signup"); } catch { /* ignore storage errors */ }
     setAuthError("");
     api("/auth/signout", { method: "POST" }).catch(() => {});
   };
@@ -56,7 +66,7 @@ export function AuthProvider({ children }) {
   const token = user ? "cookie" : null;
 
   return (
-    <AuthContext.Provider value={{ token, user, setUser, loading, authError, retry, signIn, signUp, signOut, replaceToken }}>
+    <AuthContext.Provider value={{ token, user, isNewSignup, setUser, loading, authError, retry, signIn, signUp, signOut, replaceToken }}>
       {children}
     </AuthContext.Provider>
   );

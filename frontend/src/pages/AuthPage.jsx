@@ -8,7 +8,7 @@ export default function AuthPage({ mode }) {
   const { signIn, signUp } = useAuth();
   const nav = useNavigate();
   const location = useLocation();
-  const from = location.state?.from || "/profile";
+  const from = location.state?.from || "/";
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
