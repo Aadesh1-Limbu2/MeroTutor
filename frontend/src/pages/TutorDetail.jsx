@@ -8,6 +8,25 @@ import { StarDisplay } from "../components/StarRating.jsx";
 import { DAYS } from "../components/TeacherForm.jsx";
 import { MODE_LABEL } from "./Tutors.jsx";
 
+const TIME_SLOTS = [
+  "6:00 AM - 7:00 AM",
+  "7:00 AM - 8:00 AM",
+  "8:00 AM - 9:00 AM",
+  "9:00 AM - 10:00 AM",
+  "10:00 AM - 11:00 AM",
+  "11:00 AM - 12:00 PM",
+  "12:00 PM - 1:00 PM",
+  "1:00 PM - 2:00 PM",
+  "2:00 PM - 3:00 PM",
+  "3:00 PM - 4:00 PM",
+  "4:00 PM - 5:00 PM",
+  "5:00 PM - 6:00 PM",
+  "6:00 PM - 7:00 PM",
+  "7:00 PM - 8:00 PM",
+  "8:00 PM - 9:00 PM",
+  "9:00 PM - 10:00 PM",
+];
+
 export default function TutorDetail() {
   const { id } = useParams();
   const location = useLocation();
@@ -202,7 +221,14 @@ export default function TutorDetail() {
                   })}
                 </div>
               </fieldset>
-              <label>Preferred time<input value={form.preferredTime} onChange={set("preferredTime")} placeholder="e.g. 5:00 PM to 6:00 PM" maxLength={50} /></label>
+              <label>Preferred time
+                <select value={form.preferredTime} onChange={set("preferredTime")}>
+                  <option value="">Select a time slot (optional)</option>
+                  {TIME_SLOTS.map((slot) => (
+                    <option key={slot} value={slot}>{slot}</option>
+                  ))}
+                </select>
+              </label>
               <label>Message<textarea rows="4" value={form.message} onChange={set("message")} maxLength={1000} placeholder="Tell the tutor what you want to learn." /></label>
               {msg.text && <p className={`alert ${msg.type}`}>{msg.text}</p>}
               <button className="btn btn-accent full" disabled={busy}>{busy ? "Sending..." : "Send request"}</button>

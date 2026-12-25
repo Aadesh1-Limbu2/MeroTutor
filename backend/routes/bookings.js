@@ -33,6 +33,9 @@ module.exports = ({ pool, config, mailer, auth }) => {
     const days = Array.isArray(b.preferredDays) ? uniqBy(b.preferredDays.filter((d) => DAYS.includes(d))) : [];
     if (!teacherId || !subject) return res.status(400).json({ message: "Choose a tutor and a subject." });
     if (!["online", "offline"].includes(mode)) return res.status(400).json({ message: "Choose online or offline classes." });
+    if (time && (!/\d/.test(time) || !/^[\d:\sAPMapmto\-–.]+$/.test(time))) {
+      return res.status(400).json({ message: "Choose a valid time slot (for example, 5:00 PM - 6:00 PM)." });
+    }
 
     const [rows] = await pool.execute("SELECT id, user_id, mode, full_name FROM teacher_applications WHERE id = ? AND status = 'approved'", [teacherId]);
     if (!rows.length) return res.status(404).json({ message: "Tutor not found." });
